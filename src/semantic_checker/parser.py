@@ -124,4 +124,5 @@ def parse_action(text):
         target = m2.group(0) if m2 else ""
 
     return ActionCandidate(action=action_type, target=target,
-                           evidence=parse_relations(text))
+                           evidence=parse_relations(text),
+                           rationale=text)  # 原始规划文本留作 R10 能力边界检查的扫描对象

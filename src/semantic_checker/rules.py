@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """确定性规则集（阶段一，零训练）。
 
-四条规则对应总纲 3.1 的三类典型病灶：
-  R1 遮挡误判（看不见当不存在）     -> VisibilityRule
-  R2 参考系混淆（"左边"是谁的左边） -> ReferenceFrameRule
-  R3/R4 证据不足强行规划            -> EvidenceSufficiencyRule / ConfidenceRule
+规则分三类（对应训练营冻结方案的工程分类）：
+  能力边界规则：R10 禁止虚构几何能力           -> CapabilityOverclaimRule
+  确定性硬规则：R2 参考系混淆                   -> ReferenceFrameRule
+               R3/R4 证据不足 / 低置信度        -> EvidenceSufficiencyRule / ConfidenceRule
+  语义风险规则：R1 遮挡误判（看不见当不存在）    -> VisibilityRule
 
 每条规则只做确定性检查，不做任何学习/推断；拦截时必带定向修正建议。
 """
@@ -31,6 +32,39 @@ class Rule(object):
     def check(self, action):
         # type: (ActionCandidate) -> RuleResult
         raise NotImplementedError
+
+
+class CapabilityOverclaimRule(Rule):
+    """R10 能力边界：禁止超出输入信息的能力声明。
+
+    与其他规则的本质区别：拦的不是物理错误，是**措辞**。
+    阶段一输入不含深度、尺寸、机械臂参数（schema 中根本没有这些字段），
+    因此"无碰撞""必然可达"等断言在本层**无条件**视为越界——
+    不是判断它为假，而是判断它**无权被声明**。
+
+    置于规则链最前：纯字符串扫描成本最低，且越界声明应一票否决。
+    """
+
+    rule_id = "R10_CAPABILITY_OVERCLAIM"
+
+    OVERCLAIM_PHRASES = (
+        "无碰撞", "不会碰撞", "绝对安全", "必然可达", "一定可达",
+        "必定成功", "一定能抓", "保证安全", "必然可行", "100%",
+        "collision-free", "guaranteed safe", "definitely reachable",
+    )
+
+    def check(self, action):
+        # type: (ActionCandidate) -> RuleResult
+        text = action.rationale or ""
+        for phrase in self.OVERCLAIM_PHRASES:
+            if phrase in text:
+                return RuleResult(
+                    False,
+                    reason="候选动作声明「{}」，但输入不含深度/尺寸/机械臂参数，"
+                           "该结论超出本层可支撑的能力范围".format(phrase),
+                    suggestion="改为「语义一致性检查通过，仍需几何、运动学与执行层验证」",
+                )
+        return RuleResult(True)
 
 
 class VisibilityRule(Rule):
@@ -148,5 +182,5 @@ class ConfidenceRule(Rule):
         return RuleResult(True)
 
 
-DEFAULT_RULES = [VisibilityRule(), ReferenceFrameRule(),
+DEFAULT_RULES = [CapabilityOverclaimRule(), VisibilityRule(), ReferenceFrameRule(),
                  EvidenceSufficiencyRule(), ConfidenceRule()]  # type: List[Rule]

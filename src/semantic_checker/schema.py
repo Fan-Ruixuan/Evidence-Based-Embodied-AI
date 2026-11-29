@@ -47,6 +47,7 @@ class ActionCandidate:
     action: str                        # 动作类型，如 "grasp" / "move_to"
     target: str                        # 动作目标实体
     evidence: List[SpatialRelation] = field(default_factory=list)
+    rationale: str = ""                # 规划器的自然语言说明；能力边界规则(R10)扫描此文本
 
     def evidence_about_target(self) -> List[SpatialRelation]:
         """与动作目标直接相关的证据。"""

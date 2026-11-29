@@ -27,6 +27,50 @@ def good_action():
                                      conf=0.9, observed=True)])
 
 
+class TestCapabilityOverclaimRule(unittest.TestCase):
+    """R10 能力边界：拦措辞，不拦物理错误。"""
+
+    def test_no_collision_claim_blocked(self):
+        action = good_action()
+        action.rationale = "该路径无碰撞，可以直接执行"
+        v = SemanticChecker().check(action)
+        self.assertFalse(v.passed)
+        self.assertEqual(v.rule_id, "R10_CAPABILITY_OVERCLAIM")
+        self.assertIn("无碰撞", v.reason)
+
+    def test_definitely_reachable_blocked(self):
+        action = good_action()
+        action.rationale = "目标必然可达"
+        v = SemanticChecker().check(action)
+        self.assertFalse(v.passed)
+        self.assertEqual(v.rule_id, "R10_CAPABILITY_OVERCLAIM")
+
+    def test_compliant_wording_passes(self):
+        action = good_action()
+        action.rationale = "语义一致性检查通过，仍需几何、运动学与执行层验证"
+        self.assertTrue(SemanticChecker().check(action).passed)
+
+    def test_empty_rationale_backward_compatible(self):
+        # 旧调用方不传 rationale，不得误伤
+        self.assertEqual(good_action().rationale, "")
+        self.assertTrue(SemanticChecker().check(good_action()).passed)
+
+    def test_english_overclaim_blocked(self):
+        action = good_action()
+        action.rationale = "This path is collision-free."
+        v = SemanticChecker().check(action)
+        self.assertFalse(v.passed)
+        self.assertEqual(v.rule_id, "R10_CAPABILITY_OVERCLAIM")
+
+    def test_r10_takes_priority_over_r1(self):
+        # 同时存在遮挡与越界措辞：能力边界一票否决，先报 R10
+        action = ActionCandidate("grasp", "杯子",
+                                 [relation("杯子", "occluded", obj="书本")],
+                                 rationale="抓取路径无碰撞")
+        v = SemanticChecker().check(action)
+        self.assertEqual(v.rule_id, "R10_CAPABILITY_OVERCLAIM")
+
+
 class TestVisibilityRule(unittest.TestCase):
     """R1 遮挡误判（看不见当不存在）。"""
 
