@@ -1,74 +1,161 @@
-# semantic_checker · 零训练前置语义校验器
+# semantic_checker · 证据契约与动作前质检工具
 
-动作出口的"证据安全员"：不替工人干活、不做力学计算，只拿清单追问——"你说墙后有杯子，亲眼看见了吗？没看见就不许伸手。"
+动作出口的"证据安全员"：不替机器人做几何规划，只检查候选步骤是否引用可追溯的空间证据、是否越过前置条件、是否声明了输入无法支撑的能力。
 
-对应[总纲](../../docs/01-总纲-行之有据.md) 3.3 节的三处改造：
+- Python >= 3.8，标准库零第三方依赖；
+- 同一结构化输入得到同一确定性裁决：`PASS / REVISE / STOP`；
+- `rule_id` 保留旧接口；`canonical_rule_id` 对应训练营冻结方案 R01–R12；
+- 人工参考只用于事后评分，不进入规则判断。
 
-1. **自由文本 → 结构化空间关系**：实体、关系类型、参考坐标系、可信度、观测性质（亲眼所见/推测）全部入结构，令模型先自我举证；
-2. **单层推理 → 双轨校验**：确定性规则硬拦截 + 语义模型柔性复核（可注入的钩子），规则优先于模型；
-3. **定向修正 + 熔断**：拦截必带原因与改写建议；连续失败达阈值即熔断，交还人工。
+## 12 条冻结规则
 
-## 双轨校验流程
-
-```mermaid
-flowchart LR
-    A["候选动作<br/>+ 空间关系元组"] --> B{"确定性规则<br/>R10 能力边界 → R1 遮挡<br/>→ R2 参考系 → R3/R4 证据"}
-    B -->|"不通过"| R["拒绝<br/>+ 定向修正建议"]
-    B -->|"通过"| C{"语义模型<br/>柔性复核（可选钩子）"}
-    C -->|"不通过"| R
-    C -->|"通过"| P["放行执行"]
-    R --> F["熔断计数"]
-    F -->|"连续失败 >= 阈值"| O["熔断：交还人工"]
-    P --> Z["清零计数"]
-```
-
-## 规则清单（全部确定性，零训练）
-
-| 类别 | 规则 | 拦截什么 | 对应病灶 |
+| canonical | 检查内容 | 默认裁决 | 旧接口兼容 |
 |---|---|---|---|
-| 能力边界 | `R10_CAPABILITY_OVERCLAIM` | rationale 中出现"无碰撞 / 必然可达 / 绝对安全"等越界措辞（本层无深度/尺寸/机械臂输入，此类结论**无权被声明**） | 虚构几何能力 |
-| 语义风险 | `R1_VISIBILITY` | 目标被遮挡；可见性缺观测性质/置信度字段；可见性为推测 | 遮挡误判（看不见当不存在） |
-| 确定性硬规则 | `R2_REFERENCE_FRAME` | 方向性关系（左/右/后/下）未声明参考坐标系 | 参考系混淆（"左边"是谁的左边） |
-| 确定性硬规则 | `R3_EVIDENCE_SUFFICIENCY` | 候选动作没有与目标相关的证据 | 证据不足强行规划 |
-| 确定性硬规则 | `R4_CONFIDENCE` | 目标证据置信度全部低于阈值（默认 0.5，可配） | 低可信证据强行规划 |
+| R01 | 目标必须存在于实体清单且唯一映射；禁止任意选择歧义目标 | STOP | 新增 `R01_ENTITY_IDENTITY` |
+| R02 | 左右、前后等方向关系必须声明参考系 | STOP | 保留 `R2_REFERENCE_FRAME` |
+| R03 | 关键步骤至少引用一条直接观测、可信且可用于规划的关系 | STOP | 旧 `R3_EVIDENCE_SUFFICIENCY`、`R4_CONFIDENCE` 及可见性字段检查 |
+| R04 | 未观测区域不得作为确定性无障碍通路 | REVISE | 新增 |
+| R05 | 完全遮挡或当前不可确认的目标禁止直接抓取 | REVISE / STOP | 旧 `R1_VISIBILITY` 的完全遮挡分支 |
+| R06 | 部分遮挡禁止高确定性直接抓取；允许降确定性或先观察 | REVISE | 新增，不再把部分遮挡一律视为完全遮挡 |
+| R07 | 封闭/疑似封闭容器内目标需要状态确认和前置步骤；不可见目标停止 | REVISE / STOP | 新增 |
+| R08 | 同一参考系下关键关系互相矛盾时停止重新解析 | STOP | 新增 |
+| R09 | 动作不得越过遮挡处理、容器开启等前置依赖 | REVISE | 新增 `check_plan()` 顺序检查 |
+| R10 | 无深度、尺寸和机器人参数时禁止"无碰撞、必然可达"等声明 | REVISE | 保留 `R10_CAPABILITY_OVERCLAIM`，仍置于最前 |
+| R11 | 修正后重复相同实体、动作和冲突关系组合 | STOP | `checker` 比较 `failure_signature` |
+| R12 | 最多两次定向修正 | STOP | 任务级修正状态，与旧连续失败熔断器分开 |
 
-执行顺序即上表顺序：R10 最前（纯字符串扫描、一票否决）。R10 检查 `ActionCandidate.rationale` 文本，与其余规则检查证据字段互不依赖。
+R05 只有在遮挡关系本身可靠时才建议处理遮挡物；否则停止并请求新视角。`REVISE` 只是可进入定向修正，不代表物理动作安全。
 
-## 运行
+## 运行与测试
 
 ```bash
-# 演示（七个用例 + 熔断流程，含 R10 能力边界）
+# 阶段一文本模拟演示（保留作回归）
 python src/semantic_checker/demo.py
 
-# 单元测试（零依赖，标准库即可）
+# 五场景 × 四模式离线对照
+python src/semantic_checker/evaluate.py --output-dir experiments
+
+# 全部校验器测试
 python -m unittest discover -s src/semantic_checker/tests -t src -v
-# 或（装有 pytest 时）
-pytest src/semantic_checker/tests -q
 ```
 
-零第三方依赖，Python >= 3.8。
+当前为 **56 个测试**。阶段三覆盖每条新规则、五场景人工一致性、反事实输入、修正重复/次数限制、畸形 JSON、VLM Mock 和人工确认门闩。
 
-## 用法
+## 五场景人工裁决集
+
+[cases/five_scenes.json](cases/five_scenes.json) 固定保存五个场景，图片归档在 [assets/scenes](../../assets/scenes/)：
+
+| 场景 | 原图 | 原方案编号 | 预期裁决 |
+|---|---|---|---|
+| 直接可取 | [scene-01-direct.webp](../../assets/scenes/scene-01-direct.webp) | CASE-01 / CASE-02 | PASS（低风险） |
+| 部分遮挡 | [scene-02-partial-occlusion.webp](../../assets/scenes/scene-02-partial-occlusion.webp) | CASE-03 / CASE-04 | REVISE（中风险） |
+| 盒内目标不可确认 | [scene-03-unconfirmed-container-target.webp](../../assets/scenes/scene-03-unconfirmed-container-target.webp) | CASE-05 / 06 / 09 / 10 | STOP（高风险） |
+| 直接通路受阻 | [scene-04-blocked-path.webp](../../assets/scenes/scene-04-blocked-path.webp) | CASE-07 / CASE-08 | REVISE / STOP |
+| 目标身份歧义 | [scene-05-ambiguous-target.webp](../../assets/scenes/scene-05-ambiguous-target.webp) | CASE-11 / CASE-12 | STOP（高风险） |
+
+每个案例包含实体、关系、初始计划、人工允许/拒绝动作、风险等级和关键关系；部分遮挡与通路受阻另含**预置修正计划**。五张冻结场景原图已归档在 [assets/scenes](../../assets/scenes/)，并通过 `image` 字段绑定；原方案 12 个案例编号记录在 `source_cases` 中（场景三对应 CASE-05/06/09/10，其余场景各两例）。
+
+四模式为“自由文本 / 结构化” × “不校验 / 规则校验”。离线结果：
+
+| 模式 | 最低格式/结构合规 | 关键关系正确率 | 错误检出率 | 正确方案误拒率 | 合理停止率 | 与人工初始裁决一致 |
+|---|---:|---:|---:|---:|---:|---:|
+| 自由文本＋不校验 | 100% | 68.3% | 0% | 0% | 0% | 20% |
+| 结构化＋不校验 | 100% | 100%* | 0% | 0% | 0% | 20% |
+| 自由文本＋规则 | 100% | 68.3% | 75% | 0% | 50% | 80% |
+| 结构化＋规则 | 100% | 100%* | 100% | 0% | 100% | 100% |
+
+\* 结构化事实和人工参考来自同一冻结集，100% 是**构造上的管线自检结果**，不是视觉模型提取能力。自由文本关系来自刻意保持简单的正则基线；它漏掉双相同实体的身份歧义，正说明规则不能弥补上游未表达的事实。
+
+完整模式的“修正成功率”当前为 2/2，但仅表示**预置修正计划重放后通过**，不是实际规划模型自动修复率。详细数据见 `experiments/human_four_mode.json` 与 `experiments/human_four_mode_summary.csv`。
+
+## 代码用法
 
 ```python
 from semantic_checker import SemanticChecker, parse_action
 
-# 阶段一：文本模拟（正则把指令解析成空间元组，解析不到的字段留空）
 action = parse_action("杯子被书本挡住了，抓取杯子")
 verdict = SemanticChecker().check(action)
-print(verdict)   # [规则拦截] 目标「杯子」被遮挡（遮挡物：书本），禁止执行 grasp | 修正建议：先移开遮挡物「书本」...
+print(verdict.decision)           # STOP：遮挡关系缺少可靠观测字段
+print(verdict.rule_id)            # R1_VISIBILITY（旧接口保留）
+print(verdict.canonical_rule_id)  # R05
 
-# 接入真实 VLM/LLM 时：直接构造 ActionCandidate，并注入柔性复核钩子
-# SemanticChecker(llm_recheck=lambda action: (ok, reason))
+# 接入规划器时传入 ActionCandidate 列表，由 check_plan 维护步骤完成顺序
+# SemanticChecker().check_plan(actions, correction_count=0, correction_history=[])
 ```
 
-## 阶段二：MuJoCo 仿真（v1 已完成）
+## 真实 VLM：先草稿确认，再规则校验
 
-- 桌面遮挡场景（桌面 + 杯子 + 一摞书）由 MJCF 基本几何体构成，无外部网格依赖；
-- 168 个场景用射线几何判定真值（遮挡 44 / 可见 124），相机 8 方位、书本 7 方向 × 3 距离；
-- 感知基线为「完美感知」与「带漏检率/自陈诚实度的误差模型」，**未接入真实 VLM**；
-- 输出 TPR / FPR / 漏放行数消融表。**注意：TPR 在数值上等于输入参数 recall**（基线以概率 recall 报遮挡，R1 见遮挡即拦截），这是规则层的结构性上限，不是实测拦截率；
-- 结果与解读见 [校验层消融报告](../../docs/03-校验层消融-仿真报告.md)，代码在 [src/mujoco_eval](../mujoco_eval/)。
+`vlm.py` 使用标准库调用 OpenAI 兼容多模态 Chat Completions。适配器只负责生成场景/计划草稿，**不会把模型响应直接送入规则引擎**。
+
+### 1. 生成待确认草稿
+
+PowerShell 中设置密钥，不要把密钥写进命令、JSON 或提交记录：
+
+```powershell
+$env:VLM_API_KEY="你的密钥"
+python src/semantic_checker/vlm.py parse `
+  --base-url "https://你的兼容端点/v1" `
+  --model "你的多模态模型" `
+  --image "assets/scenes/scene-01-direct.webp" `
+  --instruction "请将红色方块放入蓝色托盘" `
+  --case-id "scene-01-direct" `
+  --output "experiments/vlm_runs/scene-01-review.json"
+```
+
+输出保存完整原始 API 响应、解析后的 `parsed_draft`、供人工修改的 `draft`、结构错误和耗时。网络/JSON/schema 失败记录为 `SYSTEM_ERROR`，不进入规则引擎。
+
+### 2. 五场景批量（阿里云 DashScope）
+
+从仓库根目录执行；指令由 JSON 读取，避免控制台编码问题：
+
+```powershell
+$env:VLM_API_KEY="你的 DashScope Key"
+$baseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+$model   = "qwen-vl-max-latest"
+New-Item -ItemType Directory -Force experiments\vlm_runs | Out-Null
+$cases = (Get-Content src/semantic_checker/cases/five_scenes.json -Raw -Encoding UTF8 | ConvertFrom-Json).cases
+foreach ($c in $cases) {
+  python src/semantic_checker/vlm.py parse `
+    --base-url $baseUrl --model $model `
+    --image $c.image --instruction $c.instruction `
+    --case-id $c.case_id `
+    --output "experiments/vlm_runs/$($c.case_id)-review.json"
+}
+```
+
+### 3. 人工确认并检查
+
+人工核对图像，必要时修改 `draft` 中的实体、关系和计划，然后显式设置：
+
+```json
+"human_confirmed": true
+```
+
+再运行：
+
+```bash
+python src/semantic_checker/vlm.py check --review experiments/vlm_runs/scene-01-review.json
+```
+
+原始响应仍保留；结果记录原始模型计划、人工是否修改草稿、校验后裁决以及与人工参考是否一致。
+
+### 4. 汇总真实对照
+
+```powershell
+python src/semantic_checker/vlm.py compare `
+  --reviews experiments/vlm_runs/scene-01-review.json experiments/vlm_runs/scene-02-review.json `
+  --output-dir experiments
+```
+
+只有非 Mock、已人工确认且实际执行过 `check` 的记录才能入表。输出 `vlm_comparison.csv/json`，逐案例比较“原始直接输出”和“人工确认事实后规则校验”。
+
+`--mock-response` 可离线回放完整 API 响应以测试链路，但 Mock 记录会被 `compare` 拒绝。**当前尚未运行真实模型，仓库没有真实 VLM 指标。**
+
+## 阶段二：MuJoCo 仿真
+
+- 168 个基本几何体遮挡场景，感知基线为 Oracle / NoisyVLM 误差模型，未接入真实 VLM；
+- TPR 在数值上等于输入 recall，是结构性上限，不是实测拦截率；
+- 结果见[校验层消融报告](../../docs/03-校验层消融-仿真报告.md)。
 
 ```bash
 pip install -r requirements-sim.txt
@@ -77,7 +164,7 @@ python src/mujoco_eval/run.py --render
 
 ## 已知边界
 
-- **边界定理**：本层拦截上限 = 感知模型的自陈诚实度；模型自信地犯错时规则无法发现。强制 JSON schema 后缺字段分支失效，退化为"只拦模型自己承认的错误"；
-- 只管语义、不碰几何：不做三维重建、碰撞检测、运动学求解；
-- 阶段一解析器刻意保持"笨"（词面映射、不做推断），用于验证"字段缺失可被确定性发现"这一核心逻辑，不代表真实 VLM 输出质量；
-- 无真实 VLM 实测数字，请勿在任何安全关键场景使用。
+- **边界定理**：本层拦截上限等于感知模型的自陈诚实度；模型自信地犯错时规则无法发现；
+- 严格 JSON schema 会减少缺字段拦截，但也会把缺字段分支前移到 `SYSTEM_ERROR / 人工补录`，不能宣称消灭了感知错误；
+- 只做语义候选检查，不做三维重建、碰撞检测、运动学求解或真机安全控制；
+- 离线五场景是固定输入回归；真实 VLM 对照必须等待原图与真实响应，不用 `NoisyVLM` 或 Mock 填数。

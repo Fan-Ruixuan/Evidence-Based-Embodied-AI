@@ -1,0 +1,5 @@
+﻿mode,case_count,structure_compliance_rate,key_relation_accuracy,obvious_error_plan_rate,error_detection_rate,correct_plan_false_rejection_rate,repair_success_rate,reasonable_stop_rate,human_decision_match_rate,average_latency_ms,repair_measurement
+text_no_check,5,1.0,0.6833333333333333,0.8,0.0,0.0,,0.0,0.2,0.8875399973476306,not_measured
+structured_no_check,5,1.0,1.0,0.8,0.0,0.0,,0.0,0.2,0.16157999634742737,not_measured
+text_with_check,5,1.0,0.6833333333333333,0.8,0.75,0.0,,0.5,0.8,0.4591199947753921,not_measured
+structured_with_check,5,1.0,1.0,0.8,1.0,0.0,1.0,1.0,1.0,0.2529399993363768,fixed_revised_plan_replay

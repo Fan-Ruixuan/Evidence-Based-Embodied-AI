@@ -30,27 +30,30 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    A["候选动作<br/>+ 空间关系元组"] --> B{"确定性规则<br/>R10 能力边界 → R1 遮挡<br/>→ R2 参考系 → R3/R4 证据"}
-    B -->|"不通过"| R["拒绝<br/>+ 定向修正建议"]
+    A["候选计划<br/>+ 实体与空间关系元组"] --> B{"确定性规则链<br/>R10 能力边界最前<br/>R01~R09 证据与语义风险"}
     B -->|"通过"| C{"语义模型<br/>柔性复核（可选）"}
+    B -->|"REVISE / STOP"| R["规则编号 + 冲突证据<br/>+ 定向修正建议"]
     C -->|"不通过"| R
-    C -->|"通过"| P["放行执行"]
-    R --> F["熔断计数"]
-    F -->|"连续失败 >= 阈值"| O["熔断：交还人工"]
-    P --> Z["清零计数"]
+    C -->|"通过"| P["PASS：仅语义候选合规<br/>仍待几何与执行验证"]
+    R --> F{"修正流程 R11/R12<br/>重复错误或两次修正上限"}
+    F -->|"可定向修正"| A
+    F -->|"停止"| O["交还人工 / 请求补充观测"]
 ```
 
 ## 当前成熟度（诚实声明）
 
 | 模块 | 状态 | 说明 |
 |---|---|---|
-| 前置校验器（动作举证） | 演示原型 | 5 条确定性规则（含能力边界 R10）、25 个单测、7 个演示案例；`src/` 可运行 |
+| 前置校验器（动作举证） | 演示原型 | 冻结方案 12 个 canonical 规则、56 个单测；保留旧 `rule_id`，新增 `PASS / REVISE / STOP`；`src/` 可运行 |
+| 五场景人工裁决对照 | 离线回归已跑通 | 5 个冻结场景 × 4 模式 = 20 条记录；完整模式与人工裁决一致，但输入是人工结构化事实，**不是真实 VLM 有效性测量** |
+| 真实 VLM 接入 | 原图已归档，待模型配置 | OpenAI 兼容客户端、严格 JSON 校验、原始响应留档、人工确认门闩与 Mock 测试已完成；五张原图在 `assets/scenes/`，尚未生成真实模型对照数字 |
 | 仿真评估 | 规则行为演示 | MuJoCo 168 个遮挡场景，展示规则层行为边界；**非拦截率实测**（见下方边界定理） |
 | 底座：图文多模态 RAG | 外部项目经验 | 举证责任思想的来源，代码不在本仓库 |
 
 ## Boundaries & Limitations
 
 - **边界定理（本仓库最重要的结论）**：本层的拦截上限 = 感知模型的**自陈诚实度**。模型自信地犯错时，规则无法发现；仿真中 TPR 在数值上等于输入参数 recall，属**结构性上限**而非实测有效性。一旦强制 JSON schema 使字段不再缺失，缺字段分支随之失效，校验器退化为"只拦模型自己承认的错误"。因此本仓库**不宣称拦截率**，只声明这一边界；
+- **离线对照不是真实感知评测**：五场景的结构化事实与人工裁决来自同一冻结参考，因此结构化模式的关系正确率 100% 是构造结果，只验证规则与评测管线；自由文本正则也只是词面基线。真实 VLM 的原图实测尚未完成；
 - 本工具仅停留在**软件侧语义推演**，不包含三维重建、物理碰撞检测、运动学求解；这类问题遇到即熔断，交还几何/控制模块；
 - 采集前端三条链路仍是设计，**没有真机、没有实测数据**，当前暂缓；
 - 本路线不覆盖端到端 VLA、纯三维几何、传统控制路线；原型成熟度不等于产业级可靠性。
@@ -69,6 +72,15 @@ python -m unittest discover -s src/semantic_checker/tests -t src -v
 pytest src/semantic_checker/tests -q
 ```
 
+阶段三五场景人工裁决集与四模式离线对照：
+
+```bash
+python src/semantic_checker/evaluate.py --output-dir experiments
+# 输出 human_four_mode.json（20 条记录）与 human_four_mode_summary.csv
+```
+
+真实 VLM 使用 OpenAI 兼容接口，原始响应保存后必须人工确认草稿才能运行规则；命令见[校验器模块说明](src/semantic_checker/README.md)。五张冻结场景原图已归档在 `assets/scenes/`，**尚未调用真实模型，因此还没有真实 VLM 对照表**。
+
 阶段二仿真实验（需 `pip install -r requirements-sim.txt`，CPU 即可）：
 
 ```bash
@@ -82,20 +94,21 @@ python src/mujoco_eval/run.py --render   # 额外渲染遮挡/可见示例图 ->
 from semantic_checker.schema import ActionCandidate, SpatialRelation
 from semantic_checker.checker import SemanticChecker
 
-# 规划器候选动作："抓取杯子"，但证据里杯子被书本遮挡、且置信度未标注
+# 规划器候选动作："抓取杯子"，但证据明确显示杯子被书本完全遮挡
 action = ActionCandidate(
     action="grasp",
     target="杯子",
     evidence=[
         SpatialRelation(subject="杯子", relation="occluded", object="书本",
-                        reference_frame="table", confidence=None, observed=None),
+                        reference_frame="image", confidence=0.9, observed=True),
     ],
 )
 
 verdict = SemanticChecker().check(action)
-print(verdict.passed)      # False
-print(verdict.reason)      # 目标被遮挡，禁止抓取
-print(verdict.suggestion)  # 建议先移开遮挡物「书本」，再确认可见后重新规划
+print(verdict.passed)             # False
+print(verdict.decision)           # REVISE
+print(verdict.canonical_rule_id)  # R05
+print(verdict.suggestion)         # 先移开遮挡物「书本」，确认可见后重新规划
 ```
 
 ## 项目结构
@@ -117,13 +130,16 @@ print(verdict.suggestion)  # 建议先移开遮挡物「书本」，再确认可
 ├── experiments/                 # 实验结果（CSV + 自动生成表）
 ├── requirements-sim.txt         # 阶段二依赖（mujoco / numpy / Pillow）
 ├── src/
-│   ├── semantic_checker/        # 阶段一：零训练规则校验器（可运行）
-│   │   ├── schema.py            # 空间关系元组 / 动作候选
-│   │   ├── parser.py            # 文本模拟：自由文本 -> 结构化元组（阶段一）
-│   │   ├── rules.py             # 确定性规则：能力边界(R10) / 遮挡 / 参考系 / 证据 / 置信度
-│   │   ├── checker.py           # 双轨校验 + 定向修正 + 熔断器
-│   │   ├── demo.py              # 七个案例演示（含能力边界与熔断）
-│   │   └── tests/               # 单元测试（25 个）
+│   ├── semantic_checker/        # 阶段一/三：零训练规则校验与人工对照（可运行）
+│   │   ├── schema.py            # 实体 / 空间关系 / 候选步骤 / 三态裁决
+│   │   ├── parser.py            # 词面文本解析 + 严格 JSON 结构校验
+│   │   ├── rules.py             # 冻结方案 R01~R10（旧 rule_id 保持兼容）
+│   │   ├── checker.py           # 计划顺序检查 + R11/R12 修正状态 + 原熔断器
+│   │   ├── evaluate.py          # 五场景 × 四模式离线对照
+│   │   ├── vlm.py               # OpenAI 兼容 VLM + Mock + 人工确认门闩
+│   │   ├── cases/               # 五场景人工参考裁决集（JSON）
+│   │   ├── demo.py              # 阶段一七个文本案例演示
+│   │   └── tests/               # 单元测试（56 个）
 │   └── mujoco_eval/             # 阶段二：MuJoCo 仿真评估
 │       ├── scene.py             # 桌面 / 杯子 / 书本 MJCF 场景
 │       ├── geometry.py          # 射线几何真值 + 相机布置
@@ -143,7 +159,7 @@ print(verdict.suggestion)  # 建议先移开遮挡物「书本」，再确认可
 |---|---|---|---|
 | 一 | 总纲：经验证据化的工程范式 | —— | 本仓库发布 |
 | 二 | 数据侧对照 | 证据化处理能否提升下游规划成功率？ | 计划中 |
-| 三 | 校验层消融 | 规则与模型的分工、熔断阈值、同期对比 | 进行中（仿真 v1 已跑通，待接真实 VLM） |
+| 三 | 校验层消融 | 规则与模型的分工、熔断阈值、同期对比 | 进行中（仿真 v1 + 五场景离线对照已完成，真实 VLM 待原图实测） |
 | 四 | 产品化调研 | 低打断交互对记录意愿的真实影响 | 计划中 |
 | 五 | 飞轮方向 | 跨路线语义对齐 + 难例回流 | 计划中 |
 
@@ -151,7 +167,7 @@ print(verdict.suggestion)  # 建议先移开遮挡物「书本」，再确认可
 
 - **阶段一（已完成）**：Python 文本模拟——自由文本指令 -> 空间元组 -> 规则拦截 -> 熔断；含能力边界规则 R10；
 - **阶段二 v1（已完成）**：MuJoCo 桌面遮挡场景批量评估——168 个场景、射线几何真值，展示规则行为边界（[报告](docs/03-校验层消融-仿真报告.md)）；
-- **阶段三（下一步）**：补全训练营冻结方案的 12 条规则与五场景人工参考裁决集 -> 四模式对照评测 -> 最小真实 VLM 接入（JSON 输出 + 结构校验 + 人工确认），产出第一张非模拟的对照表。
+- **阶段三（离线已完成，实测待配置）**：12 个 canonical 规则、五场景人工参考裁决集（含五张原图）、四模式 20 条记录、OpenAI 兼容 VLM 接入与人工确认门闩均已完成；配置模型端点后即可运行真实模型对照。
 
 暂缓：过程留证采集前端（帧差抽帧、三重绑定），待动作出口闭环后再评估。
 
@@ -182,7 +198,7 @@ SayCan 在"语言说有用"与"affordance 说可行"之间做概率相乘，依�
 - [术语表：RAG / VLA / CBF / 阶段幻觉 / 证据单元……](docs/terminology.md)
 - [参考文献一览（20 篇，行业数据 / 学术 / 法律案例）](docs/references.md)
 - [数据侧对照实验设计（占位）](docs/02-数据侧对照.md)
-- [校验器模块说明与阶段二计划](src/semantic_checker/README.md)
+- [校验器模块说明：12 规则、人工裁决集与真实 VLM 接入](src/semantic_checker/README.md)
 
 ## 参与
 

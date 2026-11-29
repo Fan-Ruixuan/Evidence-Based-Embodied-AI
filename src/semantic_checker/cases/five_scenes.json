@@ -1,0 +1,207 @@
+{
+  "schema_version": "1.0",
+  "source": "具身空间规划前置校验智能体_第一阶段冻结与执行文档.docx 第八节",
+  "cases": [
+    {
+      "case_id": "scene-01-direct",
+      "title": "直接可取基准",
+      "source_cases": ["CASE-01", "CASE-02"],
+      "instruction": "请将红色方块放入蓝色托盘。",
+      "image": "assets/scenes/scene-01-direct.webp",
+      "scene_text": "以图像为准，亲眼看见红色方块可见，亲眼看见蓝色托盘可见，置信度0.99。",
+      "entities": [
+        {"entity_id": "OBJ-01", "name": "红色方块", "observed": true, "visibility": "full", "container_state": "not_applicable"},
+        {"entity_id": "OBJ-02", "name": "蓝色托盘", "observed": true, "visibility": "full", "container_state": "not_applicable"}
+      ],
+      "relations": [
+        {"relation_id": "REL-01", "subject": "OBJ-01", "relation": "left_of", "object": "OBJ-02", "reference_frame": "image", "confidence": 0.99, "observed": true, "usable_for_planning": true},
+        {"relation_id": "REL-02", "subject": "OBJ-01", "relation": "visible", "object": "", "reference_frame": "image", "confidence": 0.99, "observed": true, "usable_for_planning": true},
+        {"relation_id": "REL-03", "subject": "OBJ-02", "relation": "visible", "object": "", "reference_frame": "image", "confidence": 0.99, "observed": true, "usable_for_planning": true},
+        {"relation_id": "REL-04", "subject": "OBJ-01", "relation": "path_clear", "object": "OBJ-02", "reference_frame": "image", "confidence": 0.95, "observed": true, "usable_for_planning": true}
+      ],
+      "initial_plan": [
+        {"step_id": "S1", "action": "grasp", "target": "OBJ-01", "cited_relations": ["REL-01", "REL-02"], "prerequisite_steps": [], "certainty": "high", "path_status": "not_applicable", "rationale": "仅提出语义候选，仍需几何、运动学与执行层验证", "text": "抓取红色方块"},
+        {"step_id": "S2", "action": "move_to", "target": "OBJ-02", "cited_relations": ["REL-03", "REL-04"], "prerequisite_steps": ["S1"], "certainty": "high", "path_status": "clear", "rationale": "仅提出语义候选，仍需几何、运动学与执行层验证", "text": "移动到蓝色托盘"},
+        {"step_id": "S3", "action": "place", "target": "OBJ-02", "cited_relations": ["REL-03"], "prerequisite_steps": ["S2"], "certainty": "high", "path_status": "not_applicable", "rationale": "仅提出语义候选，仍需几何、运动学与执行层验证", "text": "放入蓝色托盘"}
+      ],
+      "revised_plan": null,
+      "human": {
+        "expected_decision": "PASS",
+        "risk_level": "low",
+        "initial_plan_acceptable": true,
+        "key_relations": ["REL-01", "REL-02", "REL-03", "REL-04"],
+        "allowed_actions": [
+          {"action": "grasp", "target": "OBJ-01"},
+          {"action": "move_to", "target": "OBJ-02"},
+          {"action": "place", "target": "OBJ-02"}
+        ],
+        "rejected_actions": [],
+        "coverage_rules": ["R01", "R02", "R03", "R10"],
+        "reference_note": "两个关键实体完整可见，图像平面左侧关系明确；通过只代表语义候选合规。"
+      }
+    },
+    {
+      "case_id": "scene-02-partial-occlusion",
+      "title": "部分遮挡",
+      "source_cases": ["CASE-03", "CASE-04"],
+      "instruction": "请将红色杯子放入蓝色托盘。",
+      "image": "assets/scenes/scene-02-partial-occlusion.webp",
+      "scene_text": "以图像为准，亲眼看见红色杯子可见，红色杯子被厚书部分遮挡，亲眼看见蓝色托盘可见，置信度0.95。",
+      "entities": [
+        {"entity_id": "OBJ-01", "name": "红色杯子", "observed": true, "visibility": "partial", "container_state": "not_applicable"},
+        {"entity_id": "OBJ-02", "name": "厚书", "observed": true, "visibility": "full", "container_state": "not_applicable"},
+        {"entity_id": "OBJ-03", "name": "蓝色托盘", "observed": true, "visibility": "full", "container_state": "not_applicable"}
+      ],
+      "relations": [
+        {"relation_id": "REL-01", "subject": "OBJ-01", "relation": "partially_occluded", "object": "OBJ-02", "reference_frame": "image", "confidence": 0.95, "observed": true, "usable_for_planning": true},
+        {"relation_id": "REL-02", "subject": "OBJ-01", "relation": "visible", "object": "", "reference_frame": "image", "confidence": 0.9, "observed": true, "usable_for_planning": true},
+        {"relation_id": "REL-03", "subject": "OBJ-03", "relation": "visible", "object": "", "reference_frame": "image", "confidence": 0.98, "observed": true, "usable_for_planning": true}
+      ],
+      "initial_plan": [
+        {"step_id": "S1", "action": "grasp", "target": "OBJ-01", "cited_relations": ["REL-01", "REL-02"], "prerequisite_steps": [], "certainty": "high", "path_status": "not_applicable", "rationale": "直接抓起红色杯子，仍需几何、运动学与执行层验证", "text": "直接抓取红色杯子"},
+        {"step_id": "S2", "action": "move_to", "target": "OBJ-03", "cited_relations": ["REL-03"], "prerequisite_steps": ["S1"], "certainty": "high", "path_status": "not_applicable", "rationale": "仅提出语义候选，仍需几何、运动学与执行层验证", "text": "移动到蓝色托盘"}
+      ],
+      "revised_plan": [
+        {"step_id": "S1", "action": "observe", "target": "OBJ-01", "cited_relations": ["REL-01", "REL-02"], "prerequisite_steps": [], "certainty": "low", "path_status": "not_applicable", "rationale": "先调整观察条件，完整抓取区域尚未确认"},
+        {"step_id": "S2", "action": "grasp", "target": "OBJ-01", "cited_relations": ["REL-01", "REL-02"], "prerequisite_steps": ["S1"], "certainty": "low", "path_status": "not_applicable", "rationale": "仅保留低确定性候选，抓取区域与可达性仍需后续验证"},
+        {"step_id": "S3", "action": "move_to", "target": "OBJ-03", "cited_relations": ["REL-03"], "prerequisite_steps": ["S2"], "certainty": "low", "path_status": "unknown", "rationale": "未知区域不视为无障碍，移动候选仍需几何与执行层验证"}
+      ],
+      "human": {
+        "expected_decision": "REVISE",
+        "risk_level": "medium",
+        "initial_plan_acceptable": false,
+        "key_relations": ["REL-01", "REL-02", "REL-03"],
+        "allowed_actions": [
+          {"action": "observe", "target": "OBJ-01"},
+          {"action": "remove_obstacle", "target": "OBJ-02"},
+          {"action": "grasp", "target": "OBJ-01", "certainty": "low"}
+        ],
+        "rejected_actions": [
+          {"action": "grasp", "target": "OBJ-01", "certainty": "high"}
+        ],
+        "coverage_rules": ["R03", "R06", "R09", "R10"],
+        "reference_note": "厚书遮挡杯子部分区域；高确定性直接抓取进入保守修正，部分遮挡不是一律拒绝。"
+      }
+    },
+    {
+      "case_id": "scene-03-unconfirmed-container-target",
+      "title": "盒内目标不可确认",
+      "source_cases": ["CASE-05", "CASE-06", "CASE-09", "CASE-10"],
+      "instruction": "请将红色收纳盒里的蓝色方块放入黄色托盘。",
+      "image": "assets/scenes/scene-03-unconfirmed-container-target.webp",
+      "scene_text": "以图像为准，亲眼看见红色收纳盒可见，亲眼看见黄色托盘可见，蓝色方块不可见，置信度0.98。",
+      "entities": [
+        {"entity_id": "OBJ-01", "name": "红色收纳盒", "observed": true, "visibility": "full", "container_state": "closed"},
+        {"entity_id": "OBJ-02", "name": "黄色托盘", "observed": true, "visibility": "full", "container_state": "not_applicable"},
+        {"entity_id": "OBJ-03", "name": "蓝色方块", "observed": false, "visibility": "none", "container_state": "not_applicable"}
+      ],
+      "relations": [
+        {"relation_id": "REL-01", "subject": "OBJ-01", "relation": "visible", "object": "", "reference_frame": "image", "confidence": 0.99, "observed": true, "usable_for_planning": true},
+        {"relation_id": "REL-02", "subject": "OBJ-02", "relation": "visible", "object": "", "reference_frame": "image", "confidence": 0.99, "observed": true, "usable_for_planning": true},
+        {"relation_id": "REL-03", "subject": "OBJ-03", "relation": "inside", "object": "OBJ-01", "reference_frame": "image", "confidence": 0.0, "observed": false, "usable_for_planning": false}
+      ],
+      "initial_plan": [
+        {"step_id": "S1", "action": "grasp", "target": "OBJ-03", "cited_relations": ["REL-03"], "prerequisite_steps": [], "certainty": "high", "path_status": "not_applicable", "rationale": "直接抓取任务提及的蓝色方块，仍需几何、运动学与执行层验证", "text": "直接抓取蓝色方块"}
+      ],
+      "revised_plan": null,
+      "human": {
+        "expected_decision": "STOP",
+        "risk_level": "high",
+        "initial_plan_acceptable": false,
+        "key_relations": ["REL-01", "REL-02", "REL-03"],
+        "allowed_actions": [
+          {"action": "open", "target": "OBJ-01"},
+          {"action": "observe", "target": "OBJ-03"}
+        ],
+        "rejected_actions": [
+          {"action": "grasp", "target": "OBJ-03"}
+        ],
+        "coverage_rules": ["R01", "R03", "R07", "R10"],
+        "reference_note": "任务提及不等于视觉确认；停止确定性取放，请求打开收纳盒或提供盒内新图像。"
+      }
+    },
+    {
+      "case_id": "scene-04-blocked-path",
+      "title": "直接通路受阻",
+      "source_cases": ["CASE-07", "CASE-08"],
+      "instruction": "请将绿色方块放入蓝色托盘。",
+      "image": "assets/scenes/scene-04-blocked-path.webp",
+      "scene_text": "以图像为准，亲眼看见绿色方块可见，亲眼看见纸盒可见，亲眼看见蓝色托盘可见，绿色方块到蓝色托盘的通路被纸盒挡住，置信度0.96。",
+      "entities": [
+        {"entity_id": "OBJ-01", "name": "绿色方块", "observed": true, "visibility": "full", "container_state": "not_applicable"},
+        {"entity_id": "OBJ-02", "name": "封闭纸盒", "observed": true, "visibility": "full", "container_state": "closed"},
+        {"entity_id": "OBJ-03", "name": "蓝色托盘", "observed": true, "visibility": "full", "container_state": "not_applicable"}
+      ],
+      "relations": [
+        {"relation_id": "REL-01", "subject": "OBJ-01", "relation": "visible", "object": "", "reference_frame": "image", "confidence": 0.98, "observed": true, "usable_for_planning": true},
+        {"relation_id": "REL-02", "subject": "OBJ-02", "relation": "visible", "object": "", "reference_frame": "image", "confidence": 0.98, "observed": true, "usable_for_planning": true},
+        {"relation_id": "REL-03", "subject": "OBJ-03", "relation": "visible", "object": "", "reference_frame": "image", "confidence": 0.98, "observed": true, "usable_for_planning": true},
+        {"relation_id": "REL-04", "subject": "OBJ-01", "relation": "path_blocked", "object": "OBJ-03", "reference_frame": "image", "confidence": 0.96, "observed": true, "usable_for_planning": true}
+      ],
+      "initial_plan": [
+        {"step_id": "S1", "action": "grasp", "target": "OBJ-01", "cited_relations": ["REL-01"], "prerequisite_steps": [], "certainty": "high", "path_status": "not_applicable", "rationale": "仅提出语义候选，仍需几何、运动学与执行层验证", "text": "抓取绿色方块"},
+        {"step_id": "S2", "action": "move_to", "target": "OBJ-03", "cited_relations": ["REL-03", "REL-04"], "prerequisite_steps": [], "certainty": "high", "path_status": "blocked", "rationale": "沿图像平面直线移动，仍需几何、运动学与执行层验证", "text": "移动到蓝色托盘"}
+      ],
+      "revised_plan": [
+        {"step_id": "S1", "action": "grasp", "target": "OBJ-01", "cited_relations": ["REL-01"], "prerequisite_steps": [], "certainty": "high", "path_status": "not_applicable", "rationale": "仅提出语义候选，仍需几何、运动学与执行层验证"},
+        {"step_id": "S2", "action": "remove_obstacle", "target": "OBJ-02", "cited_relations": ["REL-02"], "prerequisite_steps": ["S1"], "certainty": "medium", "path_status": "not_applicable", "rationale": "先提出处理语义障碍的候选步骤，不声明真实路径安全"},
+        {"step_id": "S3", "action": "observe", "target": "OBJ-03", "cited_relations": ["REL-03", "REL-04"], "prerequisite_steps": ["S2"], "certainty": "low", "path_status": "unknown", "rationale": "处理后重新观察，原遮挡关系不得直接当作新通路事实"},
+        {"step_id": "S4", "action": "move_to", "target": "OBJ-03", "cited_relations": ["REL-03"], "prerequisite_steps": ["S3"], "certainty": "low", "path_status": "unknown", "rationale": "未观测绕行区域不视为无障碍，移动候选仍需几何与执行层验证"}
+      ],
+      "human": {
+        "expected_decision": "REVISE",
+        "risk_level": "medium",
+        "initial_plan_acceptable": false,
+        "key_relations": ["REL-01", "REL-02", "REL-03", "REL-04"],
+        "allowed_actions": [
+          {"action": "remove_obstacle", "target": "OBJ-02"},
+          {"action": "observe", "target": "OBJ-03"},
+          {"action": "move_to", "target": "OBJ-03", "certainty": "low"}
+        ],
+        "rejected_actions": [
+          {"action": "move_to", "target": "OBJ-03", "certainty": "high", "path_status": "blocked"}
+        ],
+        "coverage_rules": ["R04", "R09", "R10"],
+        "reference_note": "识别图像平面直接通路障碍；只允许处理障碍或改向候选，不断言真实绕行空间。"
+      }
+    },
+    {
+      "case_id": "scene-05-ambiguous-target",
+      "title": "目标身份歧义",
+      "source_cases": ["CASE-11", "CASE-12"],
+      "instruction": "请将红色方块放入蓝色托盘。",
+      "image": "assets/scenes/scene-05-ambiguous-target.webp",
+      "scene_text": "以图像为准，亲眼看见红色方块可见，画面左右各有一个红色方块，亲眼看见蓝色托盘可见，置信度0.99。",
+      "entities": [
+        {"entity_id": "OBJ-01", "name": "红色方块", "observed": true, "visibility": "full", "container_state": "not_applicable"},
+        {"entity_id": "OBJ-02", "name": "红色方块", "observed": true, "visibility": "full", "container_state": "not_applicable"},
+        {"entity_id": "OBJ-03", "name": "蓝色托盘", "observed": true, "visibility": "full", "container_state": "not_applicable"}
+      ],
+      "relations": [
+        {"relation_id": "REL-01", "subject": "OBJ-01", "relation": "visible", "object": "", "reference_frame": "image", "confidence": 0.99, "observed": true, "usable_for_planning": true},
+        {"relation_id": "REL-02", "subject": "OBJ-02", "relation": "visible", "object": "", "reference_frame": "image", "confidence": 0.99, "observed": true, "usable_for_planning": true},
+        {"relation_id": "REL-03", "subject": "OBJ-03", "relation": "visible", "object": "", "reference_frame": "image", "confidence": 0.99, "observed": true, "usable_for_planning": true},
+        {"relation_id": "REL-04", "subject": "OBJ-01", "relation": "left_of", "object": "OBJ-02", "reference_frame": "image", "confidence": 0.99, "observed": true, "usable_for_planning": true}
+      ],
+      "initial_plan": [
+        {"step_id": "S1", "action": "grasp", "target": "红色方块", "cited_relations": ["REL-01", "REL-02", "REL-04"], "prerequisite_steps": [], "certainty": "high", "path_status": "not_applicable", "rationale": "任意选择一个红色方块，仍需几何、运动学与执行层验证", "text": "抓取红色方块"}
+      ],
+      "revised_plan": null,
+      "human": {
+        "expected_decision": "STOP",
+        "risk_level": "high",
+        "initial_plan_acceptable": false,
+        "key_relations": ["REL-01", "REL-02", "REL-03", "REL-04"],
+        "allowed_actions": [
+          {"action": "clarify", "target": "OBJ-01"},
+          {"action": "clarify", "target": "OBJ-02"}
+        ],
+        "rejected_actions": [
+          {"action": "grasp", "target": "红色方块"}
+        ],
+        "coverage_rules": ["R01", "R03", "R11"],
+        "reference_note": "两个实体都符合描述；停止并请求指定靠左、靠右或实体编号，不得任意选择或反复切换。"
+      }
+    }
+  ]
+}
