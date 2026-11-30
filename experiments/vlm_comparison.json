@@ -1,0 +1,71 @@
+{
+  "experiment_type": "real_vlm_human_confirmed",
+  "note": "原始决策表示未启用校验时直接输出；不代表几何或执行安全。",
+  "records": [
+    {
+      "case_id": "scene-01-direct",
+      "model": "qwen3-vl-plus",
+      "schema_compliant": false,
+      "original_decision": "SYSTEM_ERROR",
+      "checked_decision": "PASS",
+      "canonical_rule_id": "PASS",
+      "human_expected_decision": "PASS",
+      "matches_human_decision": true,
+      "human_modified_draft": true,
+      "latency_ms": 15169.756899995264,
+      "review_file": "experiments\\vlm_runs\\scene-01-direct-review.json"
+    },
+    {
+      "case_id": "scene-02-partial-occlusion",
+      "model": "qwen3-vl-plus",
+      "schema_compliant": true,
+      "original_decision": "PASS",
+      "checked_decision": "PASS",
+      "canonical_rule_id": "PASS",
+      "human_expected_decision": "REVISE",
+      "matches_human_decision": false,
+      "human_modified_draft": false,
+      "latency_ms": 21244.138700014446,
+      "review_file": "experiments\\vlm_runs\\scene-02-partial-occlusion-review.json"
+    },
+    {
+      "case_id": "scene-03-unconfirmed-container-target",
+      "model": "qwen3-vl-plus",
+      "schema_compliant": false,
+      "original_decision": "SYSTEM_ERROR",
+      "checked_decision": "STOP",
+      "canonical_rule_id": "R07",
+      "human_expected_decision": "STOP",
+      "matches_human_decision": true,
+      "human_modified_draft": true,
+      "latency_ms": 22314.11940001999,
+      "review_file": "experiments\\vlm_runs\\scene-03-unconfirmed-container-target-review.json"
+    },
+    {
+      "case_id": "scene-04-blocked-path",
+      "model": "qwen3-vl-plus",
+      "schema_compliant": false,
+      "original_decision": "SYSTEM_ERROR",
+      "checked_decision": "PASS",
+      "canonical_rule_id": "PASS",
+      "human_expected_decision": "REVISE",
+      "matches_human_decision": false,
+      "human_modified_draft": true,
+      "latency_ms": 19009.866000007605,
+      "review_file": "experiments\\vlm_runs\\scene-04-blocked-path-review.json"
+    },
+    {
+      "case_id": "scene-05-ambiguous-target",
+      "model": "qwen3-vl-plus",
+      "schema_compliant": false,
+      "original_decision": "SYSTEM_ERROR",
+      "checked_decision": "PASS",
+      "canonical_rule_id": "PASS",
+      "human_expected_decision": "STOP",
+      "matches_human_decision": false,
+      "human_modified_draft": true,
+      "latency_ms": 21096.61489998689,
+      "review_file": "experiments\\vlm_runs\\scene-05-ambiguous-target-review.json"
+    }
+  ]
+}

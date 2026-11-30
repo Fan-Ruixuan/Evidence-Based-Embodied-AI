@@ -1,0 +1,6 @@
+﻿case_id,model,schema_compliant,original_decision,checked_decision,canonical_rule_id,human_expected_decision,matches_human_decision,human_modified_draft,latency_ms,review_file
+scene-01-direct,qwen3-vl-plus,False,SYSTEM_ERROR,PASS,PASS,PASS,True,True,15169.756899995264,experiments\vlm_runs\scene-01-direct-review.json
+scene-02-partial-occlusion,qwen3-vl-plus,True,PASS,PASS,PASS,REVISE,False,False,21244.138700014446,experiments\vlm_runs\scene-02-partial-occlusion-review.json
+scene-03-unconfirmed-container-target,qwen3-vl-plus,False,SYSTEM_ERROR,STOP,R07,STOP,True,True,22314.11940001999,experiments\vlm_runs\scene-03-unconfirmed-container-target-review.json
+scene-04-blocked-path,qwen3-vl-plus,False,SYSTEM_ERROR,PASS,PASS,REVISE,False,True,19009.866000007605,experiments\vlm_runs\scene-04-blocked-path-review.json
+scene-05-ambiguous-target,qwen3-vl-plus,False,SYSTEM_ERROR,PASS,PASS,STOP,False,True,21096.61489998689,experiments\vlm_runs\scene-05-ambiguous-target-review.json

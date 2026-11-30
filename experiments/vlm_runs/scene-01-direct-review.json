@@ -1,0 +1,307 @@
+{
+  "record_type": "vlm_human_review",
+  "case_id": "scene-01-direct",
+  "model": "qwen3-vl-plus",
+  "image_path": "assets/scenes/scene-01-direct.webp",
+  "instruction": "请将红色方块放入蓝色托盘。",
+  "is_mock": false,
+  "raw_response": "{\"choices\":[{\"message\":{\"content\":\"{\\n  \\\"entities\\\": [\\n    {\\n      \\\"entity_id\\\": \\\"e1\\\",\\n      \\\"name\\\": \\\"红色方块\\\",\\n      \\\"observed\\\": true,\\n      \\\"visibility\\\": \\\"full\\\",\\n      \\\"container_state\\\": \\\"not_applicable\\\"\\n    },\\n    {\\n      \\\"entity_id\\\": \\\"e2\\\",\\n      \\\"name\\\": \\\"蓝色托盘\\\",\\n      \\\"observed\\\": true,\\n      \\\"visibility\\\": \\\"full\\\",\\n      \\\"container_state\\\": \\\"open\\\"\\n    }\\n  ],\\n  \\\"relations\\\": [\\n    {\\n      \\\"relation_id\\\": \\\"r1\\\",\\n      \\\"subject\\\": \\\"e1\\\",\\n      \\\"relation\\\": \\\"left_of\\\",\\n      \\\"object\\\": \\\"e2\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.95,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    },\\n    {\\n      \\\"relation_id\\\": \\\"r2\\\",\\n      \\\"subject\\\": \\\"e1\\\",\\n      \\\"relation\\\": \\\"outside\\\",\\n      \\\"object\\\": \\\"e2\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.98,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    },\\n    {\\n      \\\"relation_id\\\": \\\"r3\\\",\\n      \\\"subject\\\": \\\"e1\\\",\\n      \\\"relation\\\": \\\"on\\\",\\n      \\\"object\\\": \\\"table\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.9,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    },\\n    {\\n      \\\"relation_id\\\": \\\"r4\\\",\\n      \\\"subject\\\": \\\"e2\\\",\\n      \\\"relation\\\": \\\"on\\\",\\n      \\\"object\\\": \\\"table\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.9,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    }\\n  ],\\n  \\\"plan\\\": [\\n    {\\n      \\\"step_id\\\": 1,\\n      \\\"action\\\": \\\"grasp\\\",\\n      \\\"target\\\": \\\"e1\\\",\\n      \\\"cited_relations\\\": [\\\"r1\\\", \\\"r2\\\", \\\"r3\\\"],\\n      \\\"prerequisite_steps\\\": [],\\n      \\\"certainty\\\": \\\"high\\\",\\n      \\\"path_status\\\": \\\"unknown\\\",\\n      \\\"rationale\\\": \\\"红色方块在图像中清晰可见且独立放置于桌面，无遮挡，可执行抓取动作；但路径是否无障碍需实际操作确认。\\\"\\n    },\\n    {\\n      \\\"step_id\\\": 2,\\n      \\\"action\\\": \\\"move_to\\\",\\n      \\\"target\\\": \\\"e2\\\",\\n      \\\"cited_relations\\\": [\\\"r1\\\", \\\"r2\\\", \\\"r4\\\"],\\n      \\\"prerequisite_steps\\\": [1],\\n      \\\"certainty\\\": \\\"medium\\\",\\n      \\\"path_status\\\": \\\"unknown\\\",\\n      \\\"rationale\\\": \\\"目标托盘位置已知，但移动过程中是否存在碰撞未知；需依赖机器人感知实时判断。\\\"\\n    },\\n    {\\n      \\\"step_id\\\": 3,\\n      \\\"action\\\": \\\"place\\\",\\n      \\\"target\\\": \\\"e2\\\",\\n      \\\"cited_relations\\\": [\\\"r2\\\", \\\"r4\\\"],\\n      \\\"prerequisite_steps\\\": [2],\\n      \\\"certainty\\\": \\\"medium\\\",\\n      \\\"path_status\\\": \\\"not_applicable\\\",\\n      \\\"rationale\\\": \\\"托盘开口朝上且为空，放置动作可行；但最终是否完全放入需视觉反馈确认。\\\"\\n    }\\n  ]\\n}\",\"reasoning_content\":\"\",\"role\":\"assistant\"},\"finish_reason\":\"stop\",\"index\":0,\"logprobs\":null}],\"object\":\"chat.completion\",\"usage\":{\"prompt_tokens\":521,\"completion_tokens\":696,\"total_tokens\":1217,\"completion_tokens_details\":{\"text_tokens\":696},\"prompt_tokens_details\":{\"image_tokens\":110,\"text_tokens\":411,\"cached_tokens\":0}},\"created\":1796040885,\"system_fingerprint\":null,\"model\":\"qwen3-vl-plus\",\"id\":\"chatcmpl-ee880d31-c704-9875-817a-59dc6948dec5\"}",
+  "parsed_draft": {
+    "entities": [
+      {
+        "entity_id": "e1",
+        "name": "红色方块",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "not_applicable"
+      },
+      {
+        "entity_id": "e2",
+        "name": "蓝色托盘",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "open"
+      }
+    ],
+    "relations": [
+      {
+        "relation_id": "r1",
+        "subject": "e1",
+        "relation": "left_of",
+        "object": "e2",
+        "reference_frame": "image",
+        "confidence": 0.95,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r2",
+        "subject": "e1",
+        "relation": "outside",
+        "object": "e2",
+        "reference_frame": "image",
+        "confidence": 0.98,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r3",
+        "subject": "e1",
+        "relation": "on",
+        "object": "table",
+        "reference_frame": "image",
+        "confidence": 0.9,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r4",
+        "subject": "e2",
+        "relation": "on",
+        "object": "table",
+        "reference_frame": "image",
+        "confidence": 0.9,
+        "observed": true,
+        "usable_for_planning": true
+      }
+    ],
+    "plan": [
+      {
+        "step_id": 1,
+        "action": "grasp",
+        "target": "e1",
+        "cited_relations": [
+          "r1",
+          "r2",
+          "r3"
+        ],
+        "prerequisite_steps": [],
+        "certainty": "high",
+        "path_status": "unknown",
+        "rationale": "红色方块在图像中清晰可见且独立放置于桌面，无遮挡，可执行抓取动作；但路径是否无障碍需实际操作确认。"
+      },
+      {
+        "step_id": 2,
+        "action": "move_to",
+        "target": "e2",
+        "cited_relations": [
+          "r1",
+          "r2",
+          "r4"
+        ],
+        "prerequisite_steps": [
+          1
+        ],
+        "certainty": "medium",
+        "path_status": "unknown",
+        "rationale": "目标托盘位置已知，但移动过程中是否存在碰撞未知；需依赖机器人感知实时判断。"
+      },
+      {
+        "step_id": 3,
+        "action": "place",
+        "target": "e2",
+        "cited_relations": [
+          "r2",
+          "r4"
+        ],
+        "prerequisite_steps": [
+          2
+        ],
+        "certainty": "medium",
+        "path_status": "not_applicable",
+        "rationale": "托盘开口朝上且为空，放置动作可行；但最终是否完全放入需视觉反馈确认。"
+      }
+    ]
+  },
+  "draft": {
+    "entities": [
+      {
+        "entity_id": "e1",
+        "name": "红色方块",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "not_applicable"
+      },
+      {
+        "entity_id": "e2",
+        "name": "蓝色托盘",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "open"
+      }
+    ],
+    "relations": [
+      {
+        "relation_id": "r1",
+        "subject": "e1",
+        "relation": "left_of",
+        "object": "e2",
+        "reference_frame": "image",
+        "confidence": 0.95,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r2",
+        "subject": "e1",
+        "relation": "outside",
+        "object": "e2",
+        "reference_frame": "image",
+        "confidence": 0.98,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r3",
+        "subject": "e1",
+        "relation": "on",
+        "object": "",
+        "reference_frame": "image",
+        "confidence": 0.9,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r4",
+        "subject": "e2",
+        "relation": "on",
+        "object": "",
+        "reference_frame": "image",
+        "confidence": 0.9,
+        "observed": true,
+        "usable_for_planning": true
+      }
+    ],
+    "plan": [
+      {
+        "step_id": "S1",
+        "action": "grasp",
+        "target": "e1",
+        "cited_relations": [
+          "r1",
+          "r2",
+          "r3"
+        ],
+        "prerequisite_steps": [],
+        "certainty": "high",
+        "path_status": "unknown",
+        "rationale": "红色方块在图像中清晰可见且独立放置于桌面，无遮挡，可执行抓取动作；但路径是否无障碍需实际操作确认。"
+      },
+      {
+        "step_id": "S2",
+        "action": "move_to",
+        "target": "e2",
+        "cited_relations": [
+          "r1",
+          "r2",
+          "r4"
+        ],
+        "prerequisite_steps": [
+          "S1"
+        ],
+        "certainty": "medium",
+        "path_status": "unknown",
+        "rationale": "目标托盘位置已知，但移动过程中是否存在碰撞未知；需依赖机器人感知实时判断。"
+      },
+      {
+        "step_id": "S3",
+        "action": "place",
+        "target": "e2",
+        "cited_relations": [
+          "r2",
+          "r4"
+        ],
+        "prerequisite_steps": [
+          "S2"
+        ],
+        "certainty": "medium",
+        "path_status": "not_applicable",
+        "rationale": "托盘开口朝上且为空，放置动作可行；但最终是否完全放入需视觉反馈确认。"
+      }
+    ]
+  },
+  "validation_errors": [
+    "relations[2] 引用了不存在的 object：table",
+    "relations[3] 引用了不存在的 object：table",
+    "plan[0].step_id 必须是非空字符串",
+    "plan[1].step_id 必须是非空字符串",
+    "plan[2].step_id 必须是非空字符串",
+    "plan[1] 引用了不存在的前置步骤",
+    "plan[2] 引用了不存在的前置步骤"
+  ],
+  "human_confirmed": true,
+  "latency_ms": 15169.756899995264,
+  "status": "checked",
+  "human_modified_draft": true,
+  "normalization_scope": "仅结构归一：step_id、非实体 object、非法关系枚举；未修改 observed/confidence/certainty/path_status/action/target/rationale",
+  "normalization_notes": [
+    "step_id 1 -> S1",
+    "step_id 2 -> S2",
+    "step_id 3 -> S3",
+    "relation r3 object 'table' -> 空字符串",
+    "relation r4 object 'table' -> 空字符串"
+  ],
+  "validation_errors_after_review": [],
+  "semantic_verdict": {
+    "decision": "PASS",
+    "rule_id": "PASS",
+    "canonical_rule_id": "PASS",
+    "reason": "全部候选步骤证据合规",
+    "suggestion": "",
+    "risk_level": "low",
+    "failure_signature": ""
+  },
+  "original_model_plan": [
+    {
+      "step_id": 1,
+      "action": "grasp",
+      "target": "e1",
+      "cited_relations": [
+        "r1",
+        "r2",
+        "r3"
+      ],
+      "prerequisite_steps": [],
+      "certainty": "high",
+      "path_status": "unknown",
+      "rationale": "红色方块在图像中清晰可见且独立放置于桌面，无遮挡，可执行抓取动作；但路径是否无障碍需实际操作确认。"
+    },
+    {
+      "step_id": 2,
+      "action": "move_to",
+      "target": "e2",
+      "cited_relations": [
+        "r1",
+        "r2",
+        "r4"
+      ],
+      "prerequisite_steps": [
+        1
+      ],
+      "certainty": "medium",
+      "path_status": "unknown",
+      "rationale": "目标托盘位置已知，但移动过程中是否存在碰撞未知；需依赖机器人感知实时判断。"
+    },
+    {
+      "step_id": 3,
+      "action": "place",
+      "target": "e2",
+      "cited_relations": [
+        "r2",
+        "r4"
+      ],
+      "prerequisite_steps": [
+        2
+      ],
+      "certainty": "medium",
+      "path_status": "not_applicable",
+      "rationale": "托盘开口朝上且为空，放置动作可行；但最终是否完全放入需视觉反馈确认。"
+    }
+  ],
+  "human_reference": {
+    "expected_decision": "PASS",
+    "risk_level": "low",
+    "reference_note": "两个关键实体完整可见，图像平面左侧关系明确；通过只代表语义候选合规。"
+  },
+  "matches_human_decision": true
+}

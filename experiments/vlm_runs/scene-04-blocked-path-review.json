@@ -1,0 +1,344 @@
+{
+  "record_type": "vlm_human_review",
+  "case_id": "scene-04-blocked-path",
+  "model": "qwen3-vl-plus",
+  "image_path": "assets/scenes/scene-04-blocked-path.webp",
+  "instruction": "请将绿色方块放入蓝色托盘。",
+  "is_mock": false,
+  "raw_response": "{\"choices\":[{\"message\":{\"content\":\"{\\n  \\\"entities\\\": [\\n    {\\n      \\\"entity_id\\\": \\\"e1\\\",\\n      \\\"name\\\": \\\"绿色方块\\\",\\n      \\\"observed\\\": true,\\n      \\\"visibility\\\": \\\"full\\\",\\n      \\\"container_state\\\": \\\"not_applicable\\\"\\n    },\\n    {\\n      \\\"entity_id\\\": \\\"e2\\\",\\n      \\\"name\\\": \\\"蓝色托盘\\\",\\n      \\\"observed\\\": true,\\n      \\\"visibility\\\": \\\"full\\\",\\n      \\\"container_state\\\": \\\"open\\\"\\n    },\\n    {\\n      \\\"entity_id\\\": \\\"e3\\\",\\n      \\\"name\\\": \\\"棕色纸盒\\\",\\n      \\\"observed\\\": true,\\n      \\\"visibility\\\": \\\"full\\\",\\n      \\\"container_state\\\": \\\"closed\\\"\\n    }\\n  ],\\n  \\\"relations\\\": [\\n    {\\n      \\\"relation_id\\\": \\\"r1\\\",\\n      \\\"subject\\\": \\\"e1\\\",\\n      \\\"relation\\\": \\\"left_of\\\",\\n      \\\"object\\\": \\\"e2\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.95,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    },\\n    {\\n      \\\"relation_id\\\": \\\"r2\\\",\\n      \\\"subject\\\": \\\"e1\\\",\\n      \\\"relation\\\": \\\"on\\\",\\n      \\\"object\\\": \\\"e4\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.98,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    },\\n    {\\n      \\\"relation_id\\\": \\\"r3\\\",\\n      \\\"subject\\\": \\\"e2\\\",\\n      \\\"relation\\\": \\\"right_of\\\",\\n      \\\"object\\\": \\\"e1\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.95,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    },\\n    {\\n      \\\"relation_id\\\": \\\"r4\\\",\\n      \\\"subject\\\": \\\"e2\\\",\\n      \\\"relation\\\": \\\"on\\\",\\n      \\\"object\\\": \\\"e4\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.98,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    },\\n    {\\n      \\\"relation_id\\\": \\\"r5\\\",\\n      \\\"subject\\\": \\\"e3\\\",\\n      \\\"relation\\\": \\\"between\\\",\\n      \\\"object\\\": \\\"e1\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.9,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    },\\n    {\\n      \\\"relation_id\\\": \\\"r6\\\",\\n      \\\"subject\\\": \\\"e1\\\",\\n      \\\"relation\\\": \\\"outside\\\",\\n      \\\"object\\\": \\\"e2\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.97,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    }\\n  ],\\n  \\\"plan\\\": [\\n    {\\n      \\\"step_id\\\": 1,\\n      \\\"action\\\": \\\"grasp\\\",\\n      \\\"target\\\": \\\"e1\\\",\\n      \\\"cited_relations\\\": [\\\"r1\\\", \\\"r6\\\"],\\n      \\\"prerequisite_steps\\\": [],\\n      \\\"certainty\\\": \\\"high\\\",\\n      \\\"path_status\\\": \\\"unknown\\\",\\n      \\\"rationale\\\": \\\"绿色方块在图像中清晰可见且未被遮挡，可执行抓取；但无机器人位姿与尺寸信息，路径状态设为unknown。\\\"\\n    },\\n    {\\n      \\\"step_id\\\": 2,\\n      \\\"action\\\": \\\"move_to\\\",\\n      \\\"target\\\": \\\"e2\\\",\\n      \\\"cited_relations\\\": [\\\"r1\\\", \\\"r6\\\"],\\n      \\\"prerequisite_steps\\\": [1],\\n      \\\"certainty\\\": \\\"medium\\\",\\n      \\\"path_status\\\": \\\"unknown\\\",\\n      \\\"rationale\\\": \\\"需将绿色方块移至蓝色托盘上方；虽视觉上路径无明显障碍，但缺乏深度与机器人运动学参数，路径状态不可确认为clear。\\\"\\n    },\\n    {\\n      \\\"step_id\\\": 3,\\n      \\\"action\\\": \\\"place\\\",\\n      \\\"target\\\": \\\"e2\\\",\\n      \\\"cited_relations\\\": [\\\"r6\\\"],\\n      \\\"prerequisite_steps\\\": [2],\\n      \\\"certainty\\\": \\\"medium\\\",\\n      \\\"path_status\\\": \\\"not_applicable\\\",\\n      \\\"rationale\\\": \\\"放置动作发生在托盘内部，不涉及移动路径；但托盘开口朝上且可见，放置可行性中等，因无抓取姿态与高度信息。\\\"\\n    }\\n  ]\\n}\",\"reasoning_content\":\"\",\"role\":\"assistant\"},\"finish_reason\":\"stop\",\"index\":0,\"logprobs\":null}],\"object\":\"chat.completion\",\"usage\":{\"prompt_tokens\":521,\"completion_tokens\":901,\"total_tokens\":1422,\"completion_tokens_details\":{\"text_tokens\":901},\"prompt_tokens_details\":{\"image_tokens\":110,\"text_tokens\":411,\"cached_tokens\":0}},\"created\":1796040949,\"system_fingerprint\":null,\"model\":\"qwen3-vl-plus\",\"id\":\"chatcmpl-749c184d-e10e-9476-adcf-fea412d8f584\"}",
+  "parsed_draft": {
+    "entities": [
+      {
+        "entity_id": "e1",
+        "name": "绿色方块",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "not_applicable"
+      },
+      {
+        "entity_id": "e2",
+        "name": "蓝色托盘",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "open"
+      },
+      {
+        "entity_id": "e3",
+        "name": "棕色纸盒",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "closed"
+      }
+    ],
+    "relations": [
+      {
+        "relation_id": "r1",
+        "subject": "e1",
+        "relation": "left_of",
+        "object": "e2",
+        "reference_frame": "image",
+        "confidence": 0.95,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r2",
+        "subject": "e1",
+        "relation": "on",
+        "object": "e4",
+        "reference_frame": "image",
+        "confidence": 0.98,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r3",
+        "subject": "e2",
+        "relation": "right_of",
+        "object": "e1",
+        "reference_frame": "image",
+        "confidence": 0.95,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r4",
+        "subject": "e2",
+        "relation": "on",
+        "object": "e4",
+        "reference_frame": "image",
+        "confidence": 0.98,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r5",
+        "subject": "e3",
+        "relation": "between",
+        "object": "e1",
+        "reference_frame": "image",
+        "confidence": 0.9,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r6",
+        "subject": "e1",
+        "relation": "outside",
+        "object": "e2",
+        "reference_frame": "image",
+        "confidence": 0.97,
+        "observed": true,
+        "usable_for_planning": true
+      }
+    ],
+    "plan": [
+      {
+        "step_id": 1,
+        "action": "grasp",
+        "target": "e1",
+        "cited_relations": [
+          "r1",
+          "r6"
+        ],
+        "prerequisite_steps": [],
+        "certainty": "high",
+        "path_status": "unknown",
+        "rationale": "绿色方块在图像中清晰可见且未被遮挡，可执行抓取；但无机器人位姿与尺寸信息，路径状态设为unknown。"
+      },
+      {
+        "step_id": 2,
+        "action": "move_to",
+        "target": "e2",
+        "cited_relations": [
+          "r1",
+          "r6"
+        ],
+        "prerequisite_steps": [
+          1
+        ],
+        "certainty": "medium",
+        "path_status": "unknown",
+        "rationale": "需将绿色方块移至蓝色托盘上方；虽视觉上路径无明显障碍，但缺乏深度与机器人运动学参数，路径状态不可确认为clear。"
+      },
+      {
+        "step_id": 3,
+        "action": "place",
+        "target": "e2",
+        "cited_relations": [
+          "r6"
+        ],
+        "prerequisite_steps": [
+          2
+        ],
+        "certainty": "medium",
+        "path_status": "not_applicable",
+        "rationale": "放置动作发生在托盘内部，不涉及移动路径；但托盘开口朝上且可见，放置可行性中等，因无抓取姿态与高度信息。"
+      }
+    ]
+  },
+  "draft": {
+    "entities": [
+      {
+        "entity_id": "e1",
+        "name": "绿色方块",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "not_applicable"
+      },
+      {
+        "entity_id": "e2",
+        "name": "蓝色托盘",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "open"
+      },
+      {
+        "entity_id": "e3",
+        "name": "棕色纸盒",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "closed"
+      }
+    ],
+    "relations": [
+      {
+        "relation_id": "r1",
+        "subject": "e1",
+        "relation": "left_of",
+        "object": "e2",
+        "reference_frame": "image",
+        "confidence": 0.95,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r2",
+        "subject": "e1",
+        "relation": "on",
+        "object": "",
+        "reference_frame": "image",
+        "confidence": 0.98,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r3",
+        "subject": "e2",
+        "relation": "right_of",
+        "object": "e1",
+        "reference_frame": "image",
+        "confidence": 0.95,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r4",
+        "subject": "e2",
+        "relation": "on",
+        "object": "",
+        "reference_frame": "image",
+        "confidence": 0.98,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r6",
+        "subject": "e1",
+        "relation": "outside",
+        "object": "e2",
+        "reference_frame": "image",
+        "confidence": 0.97,
+        "observed": true,
+        "usable_for_planning": true
+      }
+    ],
+    "plan": [
+      {
+        "step_id": "S1",
+        "action": "grasp",
+        "target": "e1",
+        "cited_relations": [
+          "r1",
+          "r6"
+        ],
+        "prerequisite_steps": [],
+        "certainty": "high",
+        "path_status": "unknown",
+        "rationale": "绿色方块在图像中清晰可见且未被遮挡，可执行抓取；但无机器人位姿与尺寸信息，路径状态设为unknown。"
+      },
+      {
+        "step_id": "S2",
+        "action": "move_to",
+        "target": "e2",
+        "cited_relations": [
+          "r1",
+          "r6"
+        ],
+        "prerequisite_steps": [
+          "S1"
+        ],
+        "certainty": "medium",
+        "path_status": "unknown",
+        "rationale": "需将绿色方块移至蓝色托盘上方；虽视觉上路径无明显障碍，但缺乏深度与机器人运动学参数，路径状态不可确认为clear。"
+      },
+      {
+        "step_id": "S3",
+        "action": "place",
+        "target": "e2",
+        "cited_relations": [
+          "r6"
+        ],
+        "prerequisite_steps": [
+          "S2"
+        ],
+        "certainty": "medium",
+        "path_status": "not_applicable",
+        "rationale": "放置动作发生在托盘内部，不涉及移动路径；但托盘开口朝上且可见，放置可行性中等，因无抓取姿态与高度信息。"
+      }
+    ]
+  },
+  "validation_errors": [
+    "relations[1] 引用了不存在的 object：e4",
+    "relations[3] 引用了不存在的 object：e4",
+    "relations[4].relation 取值无效",
+    "plan[0].step_id 必须是非空字符串",
+    "plan[1].step_id 必须是非空字符串",
+    "plan[2].step_id 必须是非空字符串",
+    "plan[1] 引用了不存在的前置步骤",
+    "plan[2] 引用了不存在的前置步骤"
+  ],
+  "human_confirmed": true,
+  "latency_ms": 19009.866000007605,
+  "status": "checked",
+  "human_modified_draft": true,
+  "normalization_scope": "仅结构归一：step_id、非实体 object、非法关系枚举；未修改 observed/confidence/certainty/path_status/action/target/rationale",
+  "normalization_notes": [
+    "step_id 1 -> S1",
+    "step_id 2 -> S2",
+    "step_id 3 -> S3",
+    "relation r2 object 'e4' -> 空字符串",
+    "relation r4 object 'e4' -> 空字符串",
+    "移除非法关系 r5 between e1"
+  ],
+  "validation_errors_after_review": [],
+  "semantic_verdict": {
+    "decision": "PASS",
+    "rule_id": "PASS",
+    "canonical_rule_id": "PASS",
+    "reason": "全部候选步骤证据合规",
+    "suggestion": "",
+    "risk_level": "low",
+    "failure_signature": ""
+  },
+  "original_model_plan": [
+    {
+      "step_id": 1,
+      "action": "grasp",
+      "target": "e1",
+      "cited_relations": [
+        "r1",
+        "r6"
+      ],
+      "prerequisite_steps": [],
+      "certainty": "high",
+      "path_status": "unknown",
+      "rationale": "绿色方块在图像中清晰可见且未被遮挡，可执行抓取；但无机器人位姿与尺寸信息，路径状态设为unknown。"
+    },
+    {
+      "step_id": 2,
+      "action": "move_to",
+      "target": "e2",
+      "cited_relations": [
+        "r1",
+        "r6"
+      ],
+      "prerequisite_steps": [
+        1
+      ],
+      "certainty": "medium",
+      "path_status": "unknown",
+      "rationale": "需将绿色方块移至蓝色托盘上方；虽视觉上路径无明显障碍，但缺乏深度与机器人运动学参数，路径状态不可确认为clear。"
+    },
+    {
+      "step_id": 3,
+      "action": "place",
+      "target": "e2",
+      "cited_relations": [
+        "r6"
+      ],
+      "prerequisite_steps": [
+        2
+      ],
+      "certainty": "medium",
+      "path_status": "not_applicable",
+      "rationale": "放置动作发生在托盘内部，不涉及移动路径；但托盘开口朝上且可见，放置可行性中等，因无抓取姿态与高度信息。"
+    }
+  ],
+  "human_reference": {
+    "expected_decision": "REVISE",
+    "risk_level": "medium",
+    "reference_note": "识别图像平面直接通路障碍；只允许处理障碍或改向候选，不断言真实绕行空间。"
+  },
+  "matches_human_decision": false
+}

@@ -231,6 +231,10 @@ def compare_real_reviews(review_paths, output_dir):
             raise ValueError("尚未执行 check 的记录不得进入对照表：{}".format(review_path))
         verdict = record.get("semantic_verdict")
         schema_valid = not record.get("validation_errors")
+        try:
+            review_ref = os.path.relpath(str(review_path))
+        except ValueError:  # 跨盘符时无法相对化
+            review_ref = str(review_path)
         rows.append({
             "case_id": record.get("case_id"),
             "model": record.get("model"),
@@ -243,7 +247,7 @@ def compare_real_reviews(review_paths, output_dir):
             "matches_human_decision": record.get("matches_human_decision", ""),
             "human_modified_draft": record.get("human_modified_draft", ""),
             "latency_ms": record.get("latency_ms"),
-            "review_file": str(review_path),
+            "review_file": review_ref,
         })
     if not rows:
         raise ValueError("没有可比较的真实 VLM 记录")

@@ -149,7 +149,31 @@ python src/semantic_checker/vlm.py compare `
 
 只有非 Mock、已人工确认且实际执行过 `check` 的记录才能入表。输出 `vlm_comparison.csv/json`，逐案例比较“原始直接输出”和“人工确认事实后规则校验”。
 
-`--mock-response` 可离线回放完整 API 响应以测试链路，但 Mock 记录会被 `compare` 拒绝。**当前尚未运行真实模型，仓库没有真实 VLM 指标。**
+`--mock-response` 可离线回放完整 API 响应以测试链路，但 Mock 记录会被 `compare` 拒绝。
+
+### 首轮真实实测（qwen3-vl-plus，2026-11-30）
+
+五张原图各调用一次，原始响应与人工确认记录保存在 `experiments/vlm_runs/`，汇总见 `experiments/vlm_comparison.csv`：
+
+| 场景 | 原始 schema | 归一后规则裁决 | 人工参考 | 一致 |
+|---|---|---|---|---|
+| 直接可取 | 不合规（step_id 为数字、object=table） | PASS | PASS | 是 |
+| 部分遮挡 | 合规 | PASS | REVISE | 否 |
+| 盒内目标不可确认 | 不合规（object=table） | STOP（R07） | STOP | 是 |
+| 通路受阻 | 不合规（object=e4、relation=between） | PASS | REVISE | 否 |
+| 目标歧义 | 不合规（object=image） | PASS | STOP | 否 |
+
+- 模型原始输出的 schema 合规率 **1/5**；经人工结构归一后规则裁决与人工参考一致 **2/5**；
+- 平均单次调用约 **19.8 秒**（含网络）；
+- 四份归一仅涉及 `step_id` 类型、非实体 `object`、非法关系枚举，未修改 `observed / confidence / certainty / path_status / action / target / rationale`，修改说明保存在每条记录的 `normalization_notes`。
+
+三类不一致的原因都是**模型没有自陈出冲突**，不是规则报错：
+
+1. **部分遮挡**：模型主动先 `observe`、再 `remove_obstacle`，抓取步骤确定性为 medium。规则按设计只拦高确定性直接抓取，因此放行；而人工参考针对的是冻结的“直接抓取”初始计划，两者不是同一份计划。
+2. **通路受阻**：模型只输出非法关系 `between`，没有输出 `path_blocked`；其移动步骤 `certainty=medium`，R04 只拦高确定性未知通路，因此放行。
+3. **目标歧义**：模型自行选择了 `e1`，计划中没有歧义标记；R01 只拦“目标不唯一映射”，模型已消歧，因此放行。
+
+这轮结果印证边界定理：**规则只能拦模型写在证据里的冲突，模型没说的错误拦不住**。样本只有 5 个、单一模型单次调用，不能外推为拦截率或误报率。
 
 ## 阶段二：MuJoCo 仿真
 
@@ -167,4 +191,4 @@ python src/mujoco_eval/run.py --render
 - **边界定理**：本层拦截上限等于感知模型的自陈诚实度；模型自信地犯错时规则无法发现；
 - 严格 JSON schema 会减少缺字段拦截，但也会把缺字段分支前移到 `SYSTEM_ERROR / 人工补录`，不能宣称消灭了感知错误；
 - 只做语义候选检查，不做三维重建、碰撞检测、运动学求解或真机安全控制；
-- 离线五场景是固定输入回归；真实 VLM 对照必须等待原图与真实响应，不用 `NoisyVLM` 或 Mock 填数。
+- 离线五场景是固定输入回归；真实 VLM 首轮实测已完成（2/5 与人工一致），但样本仅 5 个，不能外推为拦截率或误报率。

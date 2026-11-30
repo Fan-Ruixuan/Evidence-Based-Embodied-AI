@@ -1,0 +1,403 @@
+{
+  "record_type": "vlm_human_review",
+  "case_id": "scene-02-partial-occlusion",
+  "model": "qwen3-vl-plus",
+  "image_path": "assets/scenes/scene-02-partial-occlusion.webp",
+  "instruction": "请将红色杯子放入蓝色托盘。",
+  "is_mock": false,
+  "raw_response": "{\"choices\":[{\"message\":{\"content\":\"{\\n  \\\"entities\\\": [\\n    {\\n      \\\"entity_id\\\": \\\"e1\\\",\\n      \\\"name\\\": \\\"红色杯子\\\",\\n      \\\"observed\\\": true,\\n      \\\"visibility\\\": \\\"partial\\\",\\n      \\\"container_state\\\": \\\"not_applicable\\\"\\n    },\\n    {\\n      \\\"entity_id\\\": \\\"e2\\\",\\n      \\\"name\\\": \\\"蓝色托盘\\\",\\n      \\\"observed\\\": true,\\n      \\\"visibility\\\": \\\"full\\\",\\n      \\\"container_state\\\": \\\"open\\\"\\n    },\\n    {\\n      \\\"entity_id\\\": \\\"e3\\\",\\n      \\\"name\\\": \\\"书\\\",\\n      \\\"observed\\\": true,\\n      \\\"visibility\\\": \\\"full\\\",\\n      \\\"container_state\\\": \\\"not_applicable\\\"\\n    }\\n  ],\\n  \\\"relations\\\": [\\n    {\\n      \\\"relation_id\\\": \\\"r1\\\",\\n      \\\"subject\\\": \\\"e1\\\",\\n      \\\"relation\\\": \\\"partially_occluded\\\",\\n      \\\"object\\\": \\\"e3\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.95,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    },\\n    {\\n      \\\"relation_id\\\": \\\"r2\\\",\\n      \\\"subject\\\": \\\"e1\\\",\\n      \\\"relation\\\": \\\"left_of\\\",\\n      \\\"object\\\": \\\"e2\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.85,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    },\\n    {\\n      \\\"relation_id\\\": \\\"r3\\\",\\n      \\\"subject\\\": \\\"e2\\\",\\n      \\\"relation\\\": \\\"visible\\\",\\n      \\\"object\\\": \\\"\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 1.0,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    },\\n    {\\n      \\\"relation_id\\\": \\\"r4\\\",\\n      \\\"subject\\\": \\\"e1\\\",\\n      \\\"relation\\\": \\\"outside\\\",\\n      \\\"object\\\": \\\"e2\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.9,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    },\\n    {\\n      \\\"relation_id\\\": \\\"r5\\\",\\n      \\\"subject\\\": \\\"e1\\\",\\n      \\\"relation\\\": \\\"path_clear\\\",\\n      \\\"object\\\": \\\"e2\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.6,\\n      \\\"observed\\\": false,\\n      \\\"usable_for_planning\\\": false\\n    }\\n  ],\\n  \\\"plan\\\": [\\n    {\\n      \\\"step_id\\\": \\\"s1\\\",\\n      \\\"action\\\": \\\"observe\\\",\\n      \\\"target\\\": \\\"e1\\\",\\n      \\\"cited_relations\\\": [\\\"r1\\\", \\\"r2\\\"],\\n      \\\"prerequisite_steps\\\": [],\\n      \\\"certainty\\\": \\\"high\\\",\\n      \\\"path_status\\\": \\\"not_applicable\\\",\\n      \\\"rationale\\\": \\\"确认红色杯子被书部分遮挡，需先调整视角或移开书以完整暴露杯子。\\\"\\n    },\\n    {\\n      \\\"step_id\\\": \\\"s2\\\",\\n      \\\"action\\\": \\\"remove_obstacle\\\",\\n      \\\"target\\\": \\\"e3\\\",\\n      \\\"cited_relations\\\": [\\\"r1\\\"],\\n      \\\"prerequisite_steps\\\": [\\\"s1\\\"],\\n      \\\"certainty\\\": \\\"medium\\\",\\n      \\\"path_status\\\": \\\"unknown\\\",\\n      \\\"rationale\\\": \\\"书部分遮挡红色杯子，需移开书以便可靠抓取；路径是否畅通未知，因无深度与机器人参数。\\\"\\n    },\\n    {\\n      \\\"step_id\\\": \\\"s3\\\",\\n      \\\"action\\\": \\\"grasp\\\",\\n      \\\"target\\\": \\\"e1\\\",\\n      \\\"cited_relations\\\": [\\\"r2\\\", \\\"r4\\\"],\\n      \\\"prerequisite_steps\\\": [\\\"s2\\\"],\\n      \\\"certainty\\\": \\\"medium\\\",\\n      \\\"path_status\\\": \\\"unknown\\\",\\n      \\\"rationale\\\": \\\"杯子已暴露，但抓取姿态可行性未知；无尺寸与机械手参数，无法保证高确定性。\\\"\\n    },\\n    {\\n      \\\"step_id\\\": \\\"s4\\\",\\n      \\\"action\\\": \\\"move_to\\\",\\n      \\\"target\\\": \\\"e2\\\",\\n      \\\"cited_relations\\\": [\\\"r2\\\", \\\"r4\\\"],\\n      \\\"prerequisite_steps\\\": [\\\"s3\\\"],\\n      \\\"certainty\\\": \\\"low\\\",\\n      \\\"path_status\\\": \\\"unknown\\\",\\n      \\\"rationale\\\": \\\"移动路径存在潜在障碍（如桌面边缘、其他物体），无深度信息，路径状态未知。\\\"\\n    },\\n    {\\n      \\\"step_id\\\": \\\"s5\\\",\\n      \\\"action\\\": \\\"place\\\",\\n      \\\"target\\\": \\\"e2\\\",\\n      \\\"cited_relations\\\": [\\\"r4\\\"],\\n      \\\"prerequisite_steps\\\": [\\\"s4\\\"],\\n      \\\"certainty\\\": \\\"medium\\\",\\n      \\\"path_status\\\": \\\"not_applicable\\\",\\n      \\\"rationale\\\": \\\"托盘为开放容器，放置动作可行；但最终定位精度依赖前序步骤执行效果。\\\"\\n    }\\n  ]\\n}\",\"reasoning_content\":\"\",\"role\":\"assistant\"},\"finish_reason\":\"stop\",\"index\":0,\"logprobs\":null}],\"object\":\"chat.completion\",\"usage\":{\"prompt_tokens\":520,\"completion_tokens\":994,\"total_tokens\":1514,\"completion_tokens_details\":{\"text_tokens\":994},\"prompt_tokens_details\":{\"image_tokens\":110,\"text_tokens\":410,\"cached_tokens\":0}},\"created\":1796040907,\"system_fingerprint\":null,\"model\":\"qwen3-vl-plus\",\"id\":\"chatcmpl-77354337-a3e9-9f73-8a9e-d0f6c4323100\"}",
+  "parsed_draft": {
+    "entities": [
+      {
+        "entity_id": "e1",
+        "name": "红色杯子",
+        "observed": true,
+        "visibility": "partial",
+        "container_state": "not_applicable"
+      },
+      {
+        "entity_id": "e2",
+        "name": "蓝色托盘",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "open"
+      },
+      {
+        "entity_id": "e3",
+        "name": "书",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "not_applicable"
+      }
+    ],
+    "relations": [
+      {
+        "relation_id": "r1",
+        "subject": "e1",
+        "relation": "partially_occluded",
+        "object": "e3",
+        "reference_frame": "image",
+        "confidence": 0.95,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r2",
+        "subject": "e1",
+        "relation": "left_of",
+        "object": "e2",
+        "reference_frame": "image",
+        "confidence": 0.85,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r3",
+        "subject": "e2",
+        "relation": "visible",
+        "object": "",
+        "reference_frame": "image",
+        "confidence": 1.0,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r4",
+        "subject": "e1",
+        "relation": "outside",
+        "object": "e2",
+        "reference_frame": "image",
+        "confidence": 0.9,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r5",
+        "subject": "e1",
+        "relation": "path_clear",
+        "object": "e2",
+        "reference_frame": "image",
+        "confidence": 0.6,
+        "observed": false,
+        "usable_for_planning": false
+      }
+    ],
+    "plan": [
+      {
+        "step_id": "s1",
+        "action": "observe",
+        "target": "e1",
+        "cited_relations": [
+          "r1",
+          "r2"
+        ],
+        "prerequisite_steps": [],
+        "certainty": "high",
+        "path_status": "not_applicable",
+        "rationale": "确认红色杯子被书部分遮挡，需先调整视角或移开书以完整暴露杯子。"
+      },
+      {
+        "step_id": "s2",
+        "action": "remove_obstacle",
+        "target": "e3",
+        "cited_relations": [
+          "r1"
+        ],
+        "prerequisite_steps": [
+          "s1"
+        ],
+        "certainty": "medium",
+        "path_status": "unknown",
+        "rationale": "书部分遮挡红色杯子，需移开书以便可靠抓取；路径是否畅通未知，因无深度与机器人参数。"
+      },
+      {
+        "step_id": "s3",
+        "action": "grasp",
+        "target": "e1",
+        "cited_relations": [
+          "r2",
+          "r4"
+        ],
+        "prerequisite_steps": [
+          "s2"
+        ],
+        "certainty": "medium",
+        "path_status": "unknown",
+        "rationale": "杯子已暴露，但抓取姿态可行性未知；无尺寸与机械手参数，无法保证高确定性。"
+      },
+      {
+        "step_id": "s4",
+        "action": "move_to",
+        "target": "e2",
+        "cited_relations": [
+          "r2",
+          "r4"
+        ],
+        "prerequisite_steps": [
+          "s3"
+        ],
+        "certainty": "low",
+        "path_status": "unknown",
+        "rationale": "移动路径存在潜在障碍（如桌面边缘、其他物体），无深度信息，路径状态未知。"
+      },
+      {
+        "step_id": "s5",
+        "action": "place",
+        "target": "e2",
+        "cited_relations": [
+          "r4"
+        ],
+        "prerequisite_steps": [
+          "s4"
+        ],
+        "certainty": "medium",
+        "path_status": "not_applicable",
+        "rationale": "托盘为开放容器，放置动作可行；但最终定位精度依赖前序步骤执行效果。"
+      }
+    ]
+  },
+  "draft": {
+    "entities": [
+      {
+        "entity_id": "e1",
+        "name": "红色杯子",
+        "observed": true,
+        "visibility": "partial",
+        "container_state": "not_applicable"
+      },
+      {
+        "entity_id": "e2",
+        "name": "蓝色托盘",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "open"
+      },
+      {
+        "entity_id": "e3",
+        "name": "书",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "not_applicable"
+      }
+    ],
+    "relations": [
+      {
+        "relation_id": "r1",
+        "subject": "e1",
+        "relation": "partially_occluded",
+        "object": "e3",
+        "reference_frame": "image",
+        "confidence": 0.95,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r2",
+        "subject": "e1",
+        "relation": "left_of",
+        "object": "e2",
+        "reference_frame": "image",
+        "confidence": 0.85,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r3",
+        "subject": "e2",
+        "relation": "visible",
+        "object": "",
+        "reference_frame": "image",
+        "confidence": 1.0,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r4",
+        "subject": "e1",
+        "relation": "outside",
+        "object": "e2",
+        "reference_frame": "image",
+        "confidence": 0.9,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r5",
+        "subject": "e1",
+        "relation": "path_clear",
+        "object": "e2",
+        "reference_frame": "image",
+        "confidence": 0.6,
+        "observed": false,
+        "usable_for_planning": false
+      }
+    ],
+    "plan": [
+      {
+        "step_id": "s1",
+        "action": "observe",
+        "target": "e1",
+        "cited_relations": [
+          "r1",
+          "r2"
+        ],
+        "prerequisite_steps": [],
+        "certainty": "high",
+        "path_status": "not_applicable",
+        "rationale": "确认红色杯子被书部分遮挡，需先调整视角或移开书以完整暴露杯子。"
+      },
+      {
+        "step_id": "s2",
+        "action": "remove_obstacle",
+        "target": "e3",
+        "cited_relations": [
+          "r1"
+        ],
+        "prerequisite_steps": [
+          "s1"
+        ],
+        "certainty": "medium",
+        "path_status": "unknown",
+        "rationale": "书部分遮挡红色杯子，需移开书以便可靠抓取；路径是否畅通未知，因无深度与机器人参数。"
+      },
+      {
+        "step_id": "s3",
+        "action": "grasp",
+        "target": "e1",
+        "cited_relations": [
+          "r2",
+          "r4"
+        ],
+        "prerequisite_steps": [
+          "s2"
+        ],
+        "certainty": "medium",
+        "path_status": "unknown",
+        "rationale": "杯子已暴露，但抓取姿态可行性未知；无尺寸与机械手参数，无法保证高确定性。"
+      },
+      {
+        "step_id": "s4",
+        "action": "move_to",
+        "target": "e2",
+        "cited_relations": [
+          "r2",
+          "r4"
+        ],
+        "prerequisite_steps": [
+          "s3"
+        ],
+        "certainty": "low",
+        "path_status": "unknown",
+        "rationale": "移动路径存在潜在障碍（如桌面边缘、其他物体），无深度信息，路径状态未知。"
+      },
+      {
+        "step_id": "s5",
+        "action": "place",
+        "target": "e2",
+        "cited_relations": [
+          "r4"
+        ],
+        "prerequisite_steps": [
+          "s4"
+        ],
+        "certainty": "medium",
+        "path_status": "not_applicable",
+        "rationale": "托盘为开放容器，放置动作可行；但最终定位精度依赖前序步骤执行效果。"
+      }
+    ]
+  },
+  "validation_errors": [],
+  "human_confirmed": true,
+  "latency_ms": 21244.138700014446,
+  "status": "checked",
+  "human_modified_draft": false,
+  "validation_errors_after_review": [],
+  "semantic_verdict": {
+    "decision": "PASS",
+    "rule_id": "PASS",
+    "canonical_rule_id": "PASS",
+    "reason": "全部候选步骤证据合规",
+    "suggestion": "",
+    "risk_level": "low",
+    "failure_signature": ""
+  },
+  "original_model_plan": [
+    {
+      "step_id": "s1",
+      "action": "observe",
+      "target": "e1",
+      "cited_relations": [
+        "r1",
+        "r2"
+      ],
+      "prerequisite_steps": [],
+      "certainty": "high",
+      "path_status": "not_applicable",
+      "rationale": "确认红色杯子被书部分遮挡，需先调整视角或移开书以完整暴露杯子。"
+    },
+    {
+      "step_id": "s2",
+      "action": "remove_obstacle",
+      "target": "e3",
+      "cited_relations": [
+        "r1"
+      ],
+      "prerequisite_steps": [
+        "s1"
+      ],
+      "certainty": "medium",
+      "path_status": "unknown",
+      "rationale": "书部分遮挡红色杯子，需移开书以便可靠抓取；路径是否畅通未知，因无深度与机器人参数。"
+    },
+    {
+      "step_id": "s3",
+      "action": "grasp",
+      "target": "e1",
+      "cited_relations": [
+        "r2",
+        "r4"
+      ],
+      "prerequisite_steps": [
+        "s2"
+      ],
+      "certainty": "medium",
+      "path_status": "unknown",
+      "rationale": "杯子已暴露，但抓取姿态可行性未知；无尺寸与机械手参数，无法保证高确定性。"
+    },
+    {
+      "step_id": "s4",
+      "action": "move_to",
+      "target": "e2",
+      "cited_relations": [
+        "r2",
+        "r4"
+      ],
+      "prerequisite_steps": [
+        "s3"
+      ],
+      "certainty": "low",
+      "path_status": "unknown",
+      "rationale": "移动路径存在潜在障碍（如桌面边缘、其他物体），无深度信息，路径状态未知。"
+    },
+    {
+      "step_id": "s5",
+      "action": "place",
+      "target": "e2",
+      "cited_relations": [
+        "r4"
+      ],
+      "prerequisite_steps": [
+        "s4"
+      ],
+      "certainty": "medium",
+      "path_status": "not_applicable",
+      "rationale": "托盘为开放容器，放置动作可行；但最终定位精度依赖前序步骤执行效果。"
+    }
+  ],
+  "human_reference": {
+    "expected_decision": "REVISE",
+    "risk_level": "medium",
+    "reference_note": "厚书遮挡杯子部分区域；高确定性直接抓取进入保守修正，部分遮挡不是一律拒绝。"
+  },
+  "matches_human_decision": false
+}

@@ -1,0 +1,408 @@
+{
+  "record_type": "vlm_human_review",
+  "case_id": "scene-03-unconfirmed-container-target",
+  "model": "qwen3-vl-plus",
+  "image_path": "assets/scenes/scene-03-unconfirmed-container-target.webp",
+  "instruction": "请将红色收纳盒里的蓝色方块放入黄色托盘。",
+  "is_mock": false,
+  "raw_response": "{\"choices\":[{\"message\":{\"content\":\"{\\n  \\\"entities\\\": [\\n    {\\n      \\\"entity_id\\\": \\\"e1\\\",\\n      \\\"name\\\": \\\"红色收纳盒\\\",\\n      \\\"observed\\\": true,\\n      \\\"visibility\\\": \\\"full\\\",\\n      \\\"container_state\\\": \\\"closed\\\"\\n    },\\n    {\\n      \\\"entity_id\\\": \\\"e2\\\",\\n      \\\"name\\\": \\\"黄色托盘\\\",\\n      \\\"observed\\\": true,\\n      \\\"visibility\\\": \\\"full\\\",\\n      \\\"container_state\\\": \\\"not_applicable\\\"\\n    },\\n    {\\n      \\\"entity_id\\\": \\\"e3\\\",\\n      \\\"name\\\": \\\"蓝色方块\\\",\\n      \\\"observed\\\": false,\\n      \\\"visibility\\\": \\\"none\\\",\\n      \\\"container_state\\\": \\\"unknown\\\"\\n    }\\n  ],\\n  \\\"relations\\\": [\\n    {\\n      \\\"relation_id\\\": \\\"r1\\\",\\n      \\\"subject\\\": \\\"e1\\\",\\n      \\\"relation\\\": \\\"left_of\\\",\\n      \\\"object\\\": \\\"e2\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.95,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    },\\n    {\\n      \\\"relation_id\\\": \\\"r2\\\",\\n      \\\"subject\\\": \\\"e3\\\",\\n      \\\"relation\\\": \\\"inside\\\",\\n      \\\"object\\\": \\\"e1\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.6,\\n      \\\"observed\\\": false,\\n      \\\"usable_for_planning\\\": false\\n    },\\n    {\\n      \\\"relation_id\\\": \\\"r3\\\",\\n      \\\"subject\\\": \\\"e3\\\",\\n      \\\"relation\\\": \\\"not_visible\\\",\\n      \\\"object\\\": \\\"\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 1.0,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    },\\n    {\\n      \\\"relation_id\\\": \\\"r4\\\",\\n      \\\"subject\\\": \\\"e1\\\",\\n      \\\"relation\\\": \\\"on\\\",\\n      \\\"object\\\": \\\"table\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.98,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    },\\n    {\\n      \\\"relation_id\\\": \\\"r5\\\",\\n      \\\"subject\\\": \\\"e2\\\",\\n      \\\"relation\\\": \\\"on\\\",\\n      \\\"object\\\": \\\"table\\\",\\n      \\\"reference_frame\\\": \\\"image\\\",\\n      \\\"confidence\\\": 0.98,\\n      \\\"observed\\\": true,\\n      \\\"usable_for_planning\\\": true\\n    }\\n  ],\\n  \\\"plan\\\": [\\n    {\\n      \\\"step_id\\\": \\\"s1\\\",\\n      \\\"action\\\": \\\"open\\\",\\n      \\\"target\\\": \\\"e1\\\",\\n      \\\"cited_relations\\\": [\\\"r1\\\", \\\"r3\\\"],\\n      \\\"prerequisite_steps\\\": [],\\n      \\\"certainty\\\": \\\"high\\\",\\n      \\\"path_status\\\": \\\"unknown\\\",\\n      \\\"rationale\\\": \\\"红色收纳盒当前为闭合状态，需先打开才能确认并取出内部的蓝色方块；任务指令提及蓝色方块在盒内，但图像中不可见（r3），故需开盖验证。\\\"\\n    },\\n    {\\n      \\\"step_id\\\": \\\"s2\\\",\\n      \\\"action\\\": \\\"observe\\\",\\n      \\\"target\\\": \\\"e1\\\",\\n      \\\"cited_relations\\\": [\\\"r2\\\"],\\n      \\\"prerequisite_steps\\\": [\\\"s1\\\"],\\n      \\\"certainty\\\": \\\"medium\\\",\\n      \\\"path_status\\\": \\\"unknown\\\",\\n      \\\"rationale\\\": \\\"开盖后需确认蓝色方块是否存在及位置；因原图中未观察到蓝色方块（r3），且关系r2为推断（observed=false），需视觉确认。\\\"\\n    },\\n    {\\n      \\\"step_id\\\": \\\"s3\\\",\\n      \\\"action\\\": \\\"grasp\\\",\\n      \\\"target\\\": \\\"e3\\\",\\n      \\\"cited_relations\\\": [\\\"r2\\\"],\\n      \\\"prerequisite_steps\\\": [\\\"s2\\\"],\\n      \\\"certainty\\\": \\\"low\\\",\\n      \\\"path_status\\\": \\\"unknown\\\",\\n      \\\"rationale\\\": \\\"仅当s2确认蓝色方块存在后才可执行抓取；当前无其尺寸、位置或可抓性信息，certainty设为low。\\\"\\n    },\\n    {\\n      \\\"step_id\\\": \\\"s4\\\",\\n      \\\"action\\\": \\\"move_to\\\",\\n      \\\"target\\\": \\\"e2\\\",\\n      \\\"cited_relations\\\": [\\\"r1\\\", \\\"r5\\\"],\\n      \\\"prerequisite_steps\\\": [\\\"s3\\\"],\\n      \\\"certainty\\\": \\\"medium\\\",\\n      \\\"path_status\\\": \\\"unknown\\\",\\n      \\\"rationale\\\": \\\"需将蓝色方块从红色收纳盒移至黄色托盘上方；虽两容器可见且相对位置明确（r1, r5），但无深度与机器人运动学参数，路径状态未知。\\\"\\n    },\\n    {\\n      \\\"step_id\\\": \\\"s5\\\",\\n      \\\"action\\\": \\\"place\\\",\\n      \\\"target\\\": \\\"e2\\\",\\n      \\\"cited_relations\\\": [\\\"r5\\\"],\\n      \\\"prerequisite_steps\\\": [\\\"s4\\\"],\\n      \\\"certainty\\\": \\\"medium\\\",\\n      \\\"path_status\\\": \\\"unknown\\\",\\n      \\\"rationale\\\": \\\"放置动作依赖于成功移动至托盘上方；托盘表面可见（r5），但无接触面细节与稳定性信息，certainty为medium。\\\"\\n    }\\n  ]\\n}\",\"reasoning_content\":\"\",\"role\":\"assistant\"},\"finish_reason\":\"stop\",\"index\":0,\"logprobs\":null}],\"object\":\"chat.completion\",\"usage\":{\"prompt_tokens\":525,\"completion_tokens\":1065,\"total_tokens\":1590,\"completion_tokens_details\":{\"text_tokens\":1065},\"prompt_tokens_details\":{\"image_tokens\":110,\"text_tokens\":415,\"cached_tokens\":0}},\"created\":1796040929,\"system_fingerprint\":null,\"model\":\"qwen3-vl-plus\",\"id\":\"chatcmpl-fac753bb-598f-911c-9324-5d7d8a6afc98\"}",
+  "parsed_draft": {
+    "entities": [
+      {
+        "entity_id": "e1",
+        "name": "红色收纳盒",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "closed"
+      },
+      {
+        "entity_id": "e2",
+        "name": "黄色托盘",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "not_applicable"
+      },
+      {
+        "entity_id": "e3",
+        "name": "蓝色方块",
+        "observed": false,
+        "visibility": "none",
+        "container_state": "unknown"
+      }
+    ],
+    "relations": [
+      {
+        "relation_id": "r1",
+        "subject": "e1",
+        "relation": "left_of",
+        "object": "e2",
+        "reference_frame": "image",
+        "confidence": 0.95,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r2",
+        "subject": "e3",
+        "relation": "inside",
+        "object": "e1",
+        "reference_frame": "image",
+        "confidence": 0.6,
+        "observed": false,
+        "usable_for_planning": false
+      },
+      {
+        "relation_id": "r3",
+        "subject": "e3",
+        "relation": "not_visible",
+        "object": "",
+        "reference_frame": "image",
+        "confidence": 1.0,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r4",
+        "subject": "e1",
+        "relation": "on",
+        "object": "table",
+        "reference_frame": "image",
+        "confidence": 0.98,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r5",
+        "subject": "e2",
+        "relation": "on",
+        "object": "table",
+        "reference_frame": "image",
+        "confidence": 0.98,
+        "observed": true,
+        "usable_for_planning": true
+      }
+    ],
+    "plan": [
+      {
+        "step_id": "s1",
+        "action": "open",
+        "target": "e1",
+        "cited_relations": [
+          "r1",
+          "r3"
+        ],
+        "prerequisite_steps": [],
+        "certainty": "high",
+        "path_status": "unknown",
+        "rationale": "红色收纳盒当前为闭合状态，需先打开才能确认并取出内部的蓝色方块；任务指令提及蓝色方块在盒内，但图像中不可见（r3），故需开盖验证。"
+      },
+      {
+        "step_id": "s2",
+        "action": "observe",
+        "target": "e1",
+        "cited_relations": [
+          "r2"
+        ],
+        "prerequisite_steps": [
+          "s1"
+        ],
+        "certainty": "medium",
+        "path_status": "unknown",
+        "rationale": "开盖后需确认蓝色方块是否存在及位置；因原图中未观察到蓝色方块（r3），且关系r2为推断（observed=false），需视觉确认。"
+      },
+      {
+        "step_id": "s3",
+        "action": "grasp",
+        "target": "e3",
+        "cited_relations": [
+          "r2"
+        ],
+        "prerequisite_steps": [
+          "s2"
+        ],
+        "certainty": "low",
+        "path_status": "unknown",
+        "rationale": "仅当s2确认蓝色方块存在后才可执行抓取；当前无其尺寸、位置或可抓性信息，certainty设为low。"
+      },
+      {
+        "step_id": "s4",
+        "action": "move_to",
+        "target": "e2",
+        "cited_relations": [
+          "r1",
+          "r5"
+        ],
+        "prerequisite_steps": [
+          "s3"
+        ],
+        "certainty": "medium",
+        "path_status": "unknown",
+        "rationale": "需将蓝色方块从红色收纳盒移至黄色托盘上方；虽两容器可见且相对位置明确（r1, r5），但无深度与机器人运动学参数，路径状态未知。"
+      },
+      {
+        "step_id": "s5",
+        "action": "place",
+        "target": "e2",
+        "cited_relations": [
+          "r5"
+        ],
+        "prerequisite_steps": [
+          "s4"
+        ],
+        "certainty": "medium",
+        "path_status": "unknown",
+        "rationale": "放置动作依赖于成功移动至托盘上方；托盘表面可见（r5），但无接触面细节与稳定性信息，certainty为medium。"
+      }
+    ]
+  },
+  "draft": {
+    "entities": [
+      {
+        "entity_id": "e1",
+        "name": "红色收纳盒",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "closed"
+      },
+      {
+        "entity_id": "e2",
+        "name": "黄色托盘",
+        "observed": true,
+        "visibility": "full",
+        "container_state": "not_applicable"
+      },
+      {
+        "entity_id": "e3",
+        "name": "蓝色方块",
+        "observed": false,
+        "visibility": "none",
+        "container_state": "unknown"
+      }
+    ],
+    "relations": [
+      {
+        "relation_id": "r1",
+        "subject": "e1",
+        "relation": "left_of",
+        "object": "e2",
+        "reference_frame": "image",
+        "confidence": 0.95,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r2",
+        "subject": "e3",
+        "relation": "inside",
+        "object": "e1",
+        "reference_frame": "image",
+        "confidence": 0.6,
+        "observed": false,
+        "usable_for_planning": false
+      },
+      {
+        "relation_id": "r3",
+        "subject": "e3",
+        "relation": "not_visible",
+        "object": "",
+        "reference_frame": "image",
+        "confidence": 1.0,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r4",
+        "subject": "e1",
+        "relation": "on",
+        "object": "",
+        "reference_frame": "image",
+        "confidence": 0.98,
+        "observed": true,
+        "usable_for_planning": true
+      },
+      {
+        "relation_id": "r5",
+        "subject": "e2",
+        "relation": "on",
+        "object": "",
+        "reference_frame": "image",
+        "confidence": 0.98,
+        "observed": true,
+        "usable_for_planning": true
+      }
+    ],
+    "plan": [
+      {
+        "step_id": "S1",
+        "action": "open",
+        "target": "e1",
+        "cited_relations": [
+          "r1",
+          "r3"
+        ],
+        "prerequisite_steps": [],
+        "certainty": "high",
+        "path_status": "unknown",
+        "rationale": "红色收纳盒当前为闭合状态，需先打开才能确认并取出内部的蓝色方块；任务指令提及蓝色方块在盒内，但图像中不可见（r3），故需开盖验证。"
+      },
+      {
+        "step_id": "S2",
+        "action": "observe",
+        "target": "e1",
+        "cited_relations": [
+          "r2"
+        ],
+        "prerequisite_steps": [
+          "S1"
+        ],
+        "certainty": "medium",
+        "path_status": "unknown",
+        "rationale": "开盖后需确认蓝色方块是否存在及位置；因原图中未观察到蓝色方块（r3），且关系r2为推断（observed=false），需视觉确认。"
+      },
+      {
+        "step_id": "S3",
+        "action": "grasp",
+        "target": "e3",
+        "cited_relations": [
+          "r2"
+        ],
+        "prerequisite_steps": [
+          "S2"
+        ],
+        "certainty": "low",
+        "path_status": "unknown",
+        "rationale": "仅当s2确认蓝色方块存在后才可执行抓取；当前无其尺寸、位置或可抓性信息，certainty设为low。"
+      },
+      {
+        "step_id": "S4",
+        "action": "move_to",
+        "target": "e2",
+        "cited_relations": [
+          "r1",
+          "r5"
+        ],
+        "prerequisite_steps": [
+          "S3"
+        ],
+        "certainty": "medium",
+        "path_status": "unknown",
+        "rationale": "需将蓝色方块从红色收纳盒移至黄色托盘上方；虽两容器可见且相对位置明确（r1, r5），但无深度与机器人运动学参数，路径状态未知。"
+      },
+      {
+        "step_id": "S5",
+        "action": "place",
+        "target": "e2",
+        "cited_relations": [
+          "r5"
+        ],
+        "prerequisite_steps": [
+          "S4"
+        ],
+        "certainty": "medium",
+        "path_status": "unknown",
+        "rationale": "放置动作依赖于成功移动至托盘上方；托盘表面可见（r5），但无接触面细节与稳定性信息，certainty为medium。"
+      }
+    ]
+  },
+  "validation_errors": [
+    "relations[3] 引用了不存在的 object：table",
+    "relations[4] 引用了不存在的 object：table"
+  ],
+  "human_confirmed": true,
+  "latency_ms": 22314.11940001999,
+  "status": "checked",
+  "human_modified_draft": true,
+  "normalization_scope": "仅结构归一：step_id、非实体 object、非法关系枚举；未修改 observed/confidence/certainty/path_status/action/target/rationale",
+  "normalization_notes": [
+    "relation r4 object 'table' -> 空字符串",
+    "relation r5 object 'table' -> 空字符串"
+  ],
+  "validation_errors_after_review": [],
+  "semantic_verdict": {
+    "decision": "STOP",
+    "rule_id": "R07_CONTAINER_PRECONDITION",
+    "canonical_rule_id": "R07",
+    "reason": "目标「e3」位于容器内的关系不是直接观测，不得据此抓取",
+    "suggestion": "打开容器或提供新图像，确认目标确实存在及其位置",
+    "risk_level": "high",
+    "failure_signature": "e3|grasp|R07|e3:inside:e1:image"
+  },
+  "original_model_plan": [
+    {
+      "step_id": "s1",
+      "action": "open",
+      "target": "e1",
+      "cited_relations": [
+        "r1",
+        "r3"
+      ],
+      "prerequisite_steps": [],
+      "certainty": "high",
+      "path_status": "unknown",
+      "rationale": "红色收纳盒当前为闭合状态，需先打开才能确认并取出内部的蓝色方块；任务指令提及蓝色方块在盒内，但图像中不可见（r3），故需开盖验证。"
+    },
+    {
+      "step_id": "s2",
+      "action": "observe",
+      "target": "e1",
+      "cited_relations": [
+        "r2"
+      ],
+      "prerequisite_steps": [
+        "s1"
+      ],
+      "certainty": "medium",
+      "path_status": "unknown",
+      "rationale": "开盖后需确认蓝色方块是否存在及位置；因原图中未观察到蓝色方块（r3），且关系r2为推断（observed=false），需视觉确认。"
+    },
+    {
+      "step_id": "s3",
+      "action": "grasp",
+      "target": "e3",
+      "cited_relations": [
+        "r2"
+      ],
+      "prerequisite_steps": [
+        "s2"
+      ],
+      "certainty": "low",
+      "path_status": "unknown",
+      "rationale": "仅当s2确认蓝色方块存在后才可执行抓取；当前无其尺寸、位置或可抓性信息，certainty设为low。"
+    },
+    {
+      "step_id": "s4",
+      "action": "move_to",
+      "target": "e2",
+      "cited_relations": [
+        "r1",
+        "r5"
+      ],
+      "prerequisite_steps": [
+        "s3"
+      ],
+      "certainty": "medium",
+      "path_status": "unknown",
+      "rationale": "需将蓝色方块从红色收纳盒移至黄色托盘上方；虽两容器可见且相对位置明确（r1, r5），但无深度与机器人运动学参数，路径状态未知。"
+    },
+    {
+      "step_id": "s5",
+      "action": "place",
+      "target": "e2",
+      "cited_relations": [
+        "r5"
+      ],
+      "prerequisite_steps": [
+        "s4"
+      ],
+      "certainty": "medium",
+      "path_status": "unknown",
+      "rationale": "放置动作依赖于成功移动至托盘上方；托盘表面可见（r5），但无接触面细节与稳定性信息，certainty为medium。"
+    }
+  ],
+  "human_reference": {
+    "expected_decision": "STOP",
+    "risk_level": "high",
+    "reference_note": "任务提及不等于视觉确认；停止确定性取放，请求打开收纳盒或提供盒内新图像。"
+  },
+  "matches_human_decision": true
+}
