@@ -4,7 +4,7 @@
 
 部署位置：`VLM 场景解析 → LLM 任务规划 →【本工具】→ 几何规划 / 碰撞检测 → 机器人控制器`
 
-![License](https://img.shields.io/badge/license-MIT-green) ![Python](https://img.shields.io/badge/Python-3.8%2B-blue) ![status](https://img.shields.io/badge/stage-demo__prototype-orange) ![community](https://img.shields.io/badge/%E6%8E%A2%E6%9C%88%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD%E7%A4%BE%E5%8C%BA-%E6%8A%80%E6%9C%AF%E4%B8%93%E6%A0%8F-9cf)
+![CI](https://github.com/Fan-Ruixuan/Evidence-Based-Embodied-AI/actions/workflows/ci.yml/badge.svg) ![License](https://img.shields.io/badge/license-MIT-green) ![Python](https://img.shields.io/badge/Python-3.8%2B-blue) ![status](https://img.shields.io/badge/stage-demo__prototype-orange) ![community](https://img.shields.io/badge/%E6%8E%A2%E6%9C%88%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD%E7%A4%BE%E5%8C%BA-%E6%8A%80%E6%9C%AF%E4%B8%93%E6%A0%8F-9cf)
 
 核心思想：把软件世界成熟的"举证责任"搬进物理世界——**每个候选动作必须出示结构化空间证据**（含观测性质与置信度），证据不足就停止，而非强行规划。本仓库交付可运行的零训练规则校验器（`src/semantic_checker/`，零第三方依赖）与 MuJoCo 仿真评估（`src/mujoco_eval/`）。
 

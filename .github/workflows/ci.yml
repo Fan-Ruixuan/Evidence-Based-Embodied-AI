@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checker:
+    name: 规则校验器（Python ${{ matrix.python-version }}）
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.8", "3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: 单元测试（零依赖）
+        run: python -m unittest discover -s src/semantic_checker/tests -t src -v
+      - name: 离线四模式复现
+        run: python src/semantic_checker/evaluate.py --output-dir "$RUNNER_TEMP/eval"
+      - name: 演示脚本冒烟
+        run: python src/semantic_checker/demo.py
+
+  simulation:
+    name: MuJoCo 仿真
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: 安装仿真依赖
+        run: pip install -r requirements-sim.txt
+      - name: 几何真值测试
+        run: python -m unittest discover -s src/mujoco_eval/tests -t src -v
+      - name: 168 场景评估
+        run: python src/mujoco_eval/run.py --out-dir "$RUNNER_TEMP/sim"
