@@ -72,6 +72,14 @@ python -m unittest discover -s src/semantic_checker/tests -t src -v
 pytest src/semantic_checker/tests -q
 ```
 
+也可以使用 Makefile（Linux / macOS / Git Bash）：
+
+```bash
+make test       # 零依赖单元测试
+make eval       # 五场景四模式离线对照
+make sim        # 168 场景仿真评估（需先安装 requirements-sim.txt）
+```
+
 阶段三五场景人工裁决集与四模式离线对照：
 
 ```bash

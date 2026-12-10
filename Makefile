@@ -1,0 +1,26 @@
+# 统一命令入口（Linux / macOS / Git Bash；Windows 可直接用对应的 python 命令）
+PYTHON ?= python
+
+.PHONY: help test test-sim demo eval sim
+
+help:
+	@echo "make test      零依赖单元测试（规则校验器，56 个）"
+	@echo "make test-sim  仿真几何测试（需 pip install -r requirements-sim.txt）"
+	@echo "make demo      运行文本案例演示"
+	@echo "make eval      复现五场景四模式离线对照 -> experiments/"
+	@echo "make sim       复现 168 场景仿真评估 -> experiments/（需仿真依赖）"
+
+test:
+	$(PYTHON) -m unittest discover -s src/semantic_checker/tests -t src -v
+
+test-sim:
+	$(PYTHON) -m unittest discover -s src/mujoco_eval/tests -t src -v
+
+demo:
+	$(PYTHON) src/semantic_checker/demo.py
+
+eval:
+	$(PYTHON) src/semantic_checker/evaluate.py --output-dir experiments
+
+sim:
+	$(PYTHON) src/mujoco_eval/run.py --out-dir experiments
