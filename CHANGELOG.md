@@ -3,6 +3,22 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式，
 版本号遵循语义化版本（SemVer）。当前处于 0.x 阶段：接口可能调整，不做产业级可靠性承诺。
 
+## [v0.4.0] - 2026-12-10
+
+**主题**：可复现性与可信度基础设施。本版不含算法改动，离线与仿真数字口径不变。
+
+### 新增
+
+- GitHub Actions CI：规则校验器在 Python 3.8 / 3.10 / 3.12 上运行 56 个单元测试、离线四模式复现与演示冒烟；独立 MuJoCo 任务运行几何测试与 168 场景评估
+- `Makefile`：`make test / test-sim / demo / eval / sim` 统一命令入口
+- `experiments/README.md`：逐文件说明生成命令、输入性质、复现条件与指标口径
+- README 顶部“能力—证据”表：规则、场景、仿真、真实 VLM 均链接到原始结果文件
+
+### 修复
+
+- README 过期口径：统一为“真实 VLM 首轮实测已完成（5 样本）”，修正 168 场景的遮挡 44 / 可见 124 构成、规则编号范围 R01~R12、Roadmap 与 FAQ 状态
+- CI 仿真任务 `setup-python` 的 pip 缓存误配（`requirements-sim.txt` 不被默认匹配）
+
 ## [v0.3.1] - 2026-11-30
 
 **主题**：首轮真实 VLM 实测与五场景对照表。
