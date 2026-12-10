@@ -135,7 +135,7 @@ print(verdict.suggestion)         # 先移开遮挡物「书本」，确认可�
 │   ├── framework.png            # 图 1 框架总览图
 │   ├── positioning-map.png      # 图 2 安全机制二维定位图
 │   └── sim/                     # 仿真示例图（遮挡 / 可见）
-├── experiments/                 # 实验结果（CSV + 自动生成表）
+├── experiments/                 # 实验结果与逐文件说明（见 experiments/README.md）
 ├── requirements-sim.txt         # 阶段二依赖（mujoco / numpy / Pillow）
 ├── src/
 │   ├── semantic_checker/        # 阶段一/三：零训练规则校验与人工对照（可运行）
