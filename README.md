@@ -252,3 +252,5 @@ assets/scenes/            # 场景原图
 ## 许可与贡献
 
 MIT。欢迎提交场景卡与失败案例：新卡须通过 `validate --strict` 与 `gate`，并填写标注人与裁决依据。
+
+提交、发版与实验数据约定见 [CONTRIBUTING.md](CONTRIBUTING.md)。
