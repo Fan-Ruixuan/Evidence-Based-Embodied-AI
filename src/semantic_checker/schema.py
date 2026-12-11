@@ -140,3 +140,16 @@ class Verdict:
         if self.suggestion:
             msg += " | 修正建议：{}".format(self.suggestion)
         return msg
+
+
+@dataclass(frozen=True)
+class RuleTrace:
+    """一次实际执行的规则或过程检查；只记录事实，不参与裁决。"""
+
+    rule_id: str
+    canonical_rule_id: str
+    passed: bool
+    decision: str
+    reason: str = ""
+    suggestion: str = ""
+    step_id: str = ""

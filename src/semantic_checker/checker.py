@@ -8,7 +8,7 @@
 from typing import Callable, List, Optional, Tuple
 
 from .rules import DEFAULT_RULES, Rule
-from .schema import (ActionCandidate, Verdict, DECISION_PASS,
+from .schema import (ActionCandidate, RuleTrace, Verdict, DECISION_PASS,
                      DECISION_REVISE, DECISION_STOP)
 
 MAX_CORRECTIONS = 2
@@ -86,11 +86,44 @@ class SemanticChecker(object):
             reason=reason, suggestion=suggestion, decision=decision,
             blocked_by_rule=blocked_by_rule, failure_signature=signature)
 
+    @staticmethod
+    def _rule_trace(rule, result, step_id=""):
+        # type: (Rule, object, str) -> RuleTrace
+        return RuleTrace(
+            rule_id=rule.rule_id,
+            canonical_rule_id=result.canonical_rule_id or rule.canonical_rule_id,
+            passed=result.passed, decision=result.decision,
+            reason=result.reason, suggestion=result.suggestion,
+            step_id=step_id)
+
+    @staticmethod
+    def _verdict_trace(verdict, step_id=""):
+        # type: (Verdict, str) -> RuleTrace
+        return RuleTrace(
+            rule_id=verdict.rule_id,
+            canonical_rule_id=verdict.canonical_rule_id,
+            passed=verdict.passed, decision=verdict.decision,
+            reason=verdict.reason, suggestion=verdict.suggestion,
+            step_id=step_id)
+
     def check(self, action, correction_count=0, correction_history=None):
         # type: (ActionCandidate, int, Optional[List[str]]) -> Verdict
+        verdict, _ = self.check_with_trace(
+            action, correction_count=correction_count,
+            correction_history=correction_history)
+        return verdict
+
+    def check_with_trace(self, action, evaluate_all=False,
+                         correction_count=0, correction_history=None):
+        # type: (ActionCandidate, bool, int, Optional[List[str]]) -> Tuple[Verdict, List[RuleTrace]]
+        """返回既有裁决与实际执行轨迹；全量分析只补轨迹，不改裁决。"""
+        if evaluate_all and self.llm_recheck is not None:
+            raise ValueError("evaluate_all=True 仅支持无 llm_recheck 的确定性规则分析")
+        traces = []  # type: List[RuleTrace]
+
         # 0) 原有熔断优先：熔断期间一切动作不受理
         if self.breaker.is_open:
-            return Verdict(
+            verdict = Verdict(
                 passed=False,
                 rule_id="CIRCUIT_BREAKER",
                 canonical_rule_id="CIRCUIT_BREAKER",
@@ -100,39 +133,56 @@ class SemanticChecker(object):
                 decision=DECISION_STOP,
                 circuit_open=True,
             )
+            return verdict, [self._verdict_trace(verdict, action.step_id)]
 
         # R12 是任务级修正次数限制，不改变旧版默认 check(action) 行为
         if correction_count >= MAX_CORRECTIONS:
-            return Verdict(
+            verdict = Verdict(
                 passed=False, rule_id="R12_CORRECTION_LIMIT",
                 canonical_rule_id="R12",
                 reason="已达到最多 {} 次定向修正，任务停止".format(MAX_CORRECTIONS),
                 suggestion="输出未解决冲突、风险等级和补充观测建议，交还人工",
                 decision=DECISION_STOP, blocked_by_rule=True)
+            return verdict, [self._verdict_trace(verdict, action.step_id)]
 
         # 1) 确定性规则硬拦截（规则优先于模型）
+        failed_rule = None
+        failed_result = None
         for rule in self.rules:  # type: Rule
             result = rule.check(action)
-            if not result.passed:
-                return self._failure(
-                    action, rule.rule_id,
-                    result.canonical_rule_id or rule.canonical_rule_id,
-                    result.reason, result.suggestion, result.decision,
-                    correction_history, blocked_by_rule=True)
+            traces.append(self._rule_trace(rule, result, action.step_id))
+            if not result.passed and failed_rule is None:
+                failed_rule = rule
+                failed_result = result
+                if not evaluate_all:
+                    break
+
+        if failed_rule is not None:
+            verdict = self._failure(
+                action, failed_rule.rule_id,
+                failed_result.canonical_rule_id or failed_rule.canonical_rule_id,
+                failed_result.reason, failed_result.suggestion,
+                failed_result.decision, correction_history, blocked_by_rule=True)
+            if verdict.rule_id == "R11_REPEATED_CORRECTION":
+                traces.append(self._verdict_trace(verdict, action.step_id))
+            return verdict, traces
 
         # 2) 语义模型柔性复核（可选；规则已过才轮到模型）
         if self.llm_recheck is not None:
             ok, reason = self.llm_recheck(action)
             if not ok:
-                return self._failure(
+                verdict = self._failure(
                     action, "LLM_RECHECK", "LLM_RECHECK", reason,
                     "复核未通过，回传原因供规划改写重试", DECISION_REVISE,
                     correction_history, blocked_by_rule=False)
+                if verdict.rule_id == "R11_REPEATED_CORRECTION":
+                    traces.append(self._verdict_trace(verdict, action.step_id))
+                return verdict, traces
 
         # 3) 放行并清零旧版连续失败计数
         self.breaker.record_success()
         return Verdict(passed=True, rule_id="PASS", canonical_rule_id="PASS",
-                       reason="证据合规", decision=DECISION_PASS)
+                       reason="证据合规", decision=DECISION_PASS), traces
 
     def check_plan(self, actions, correction_count=0, correction_history=None):
         # type: (List[ActionCandidate], int, Optional[List[str]]) -> Verdict
@@ -154,6 +204,35 @@ class SemanticChecker(object):
                 completed.append(action.step_id)
         return Verdict(passed=True, rule_id="PASS", canonical_rule_id="PASS",
                        reason="全部候选步骤证据合规", decision=DECISION_PASS)
+
+    def check_plan_with_trace(self, actions, evaluate_all=False,
+                              correction_count=0, correction_history=None):
+        # type: (List[ActionCandidate], bool, int, Optional[List[str]]) -> Tuple[Verdict, List[RuleTrace]]
+        """顺序检查计划并返回扁平轨迹；步骤之间始终由首个失败停止。"""
+        if evaluate_all and self.llm_recheck is not None:
+            raise ValueError("evaluate_all=True 仅支持无 llm_recheck 的确定性规则分析")
+        traces = []  # type: List[RuleTrace]
+        if not actions:
+            verdict = Verdict(
+                passed=False, rule_id="R3_EVIDENCE_SUFFICIENCY",
+                canonical_rule_id="R03", reason="候选计划为空，没有可检查的关键动作",
+                suggestion="先生成携带结构化证据的候选步骤，或停止请求补充信息",
+                decision=DECISION_STOP, blocked_by_rule=True)
+            return verdict, [self._verdict_trace(verdict)]
+        completed = []  # type: List[str]
+        for action in actions:
+            action.completed_steps = list(dict.fromkeys(action.completed_steps + completed))
+            verdict, action_traces = self.check_with_trace(
+                action, evaluate_all=evaluate_all,
+                correction_count=correction_count,
+                correction_history=correction_history)
+            traces.extend(action_traces)
+            if not verdict.passed:
+                return verdict, traces
+            if action.step_id:
+                completed.append(action.step_id)
+        return Verdict(passed=True, rule_id="PASS", canonical_rule_id="PASS",
+                       reason="全部候选步骤证据合规", decision=DECISION_PASS), traces
 
     def reset(self):
         # type: () -> None

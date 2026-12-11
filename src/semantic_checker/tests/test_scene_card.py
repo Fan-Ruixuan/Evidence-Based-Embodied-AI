@@ -244,6 +244,23 @@ class TestCardDecisionConsistency(unittest.TestCase):
     def test_extended_cards_match_human(self):
         self._assert_consistent("extended_scenes.json")
 
+    def test_trace_modes_match_legacy_verdicts_for_all_cards(self):
+        cards, load_errors = load_cases(CASE_DIR)
+        self.assertEqual(load_errors, [])
+        for card in cards:
+            with self.subTest(case_id=card["case_id"]):
+                payload = {"entities": card["entities"],
+                           "relations": card["relations"],
+                           "plan": card["initial_plan"]}
+                legacy = SemanticChecker().check_plan(scene_from_dict(payload))
+                default, default_traces = SemanticChecker().check_plan_with_trace(
+                    scene_from_dict(payload))
+                full, full_traces = SemanticChecker().check_plan_with_trace(
+                    scene_from_dict(payload), evaluate_all=True)
+                self.assertEqual(default, legacy)
+                self.assertEqual(full, legacy)
+                self.assertGreaterEqual(len(full_traces), len(default_traces))
+
 
 class TestGate(unittest.TestCase):
     """阶段一准入门禁：正常卡集必须通过，各类缺口必须被拦截。"""

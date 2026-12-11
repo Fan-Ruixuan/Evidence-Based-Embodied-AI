@@ -145,6 +145,97 @@ class TestFrozenRules(unittest.TestCase):
         self.assertEqual(verdict.decision, "STOP")
 
 
+class TestPlanRuleTrace(unittest.TestCase):
+    def test_successful_plan_keeps_step_ids_and_execution_order(self):
+        first = action()
+        first.step_id = "S1"
+        second = action("place")
+        second.step_id = "S2"
+        checker = SemanticChecker()
+        verdict, traces = checker.check_plan_with_trace([first, second])
+        self.assertTrue(verdict.passed)
+        self.assertEqual(len(traces), 2 * len(checker.rules))
+        self.assertEqual({t.step_id for t in traces}, {"S1", "S2"})
+        self.assertEqual([t.step_id for t in traces],
+                         ["S1"] * len(checker.rules) + ["S2"] * len(checker.rules))
+
+    def test_completed_steps_still_satisfy_r09(self):
+        first = action()
+        first.step_id = "S0"
+        second = action("move_to", prerequisites=["S0"])
+        second.step_id = "S1"
+        verdict, traces = SemanticChecker().check_plan_with_trace([first, second])
+        self.assertTrue(verdict.passed)
+        self.assertEqual(second.completed_steps, ["S0"])
+        self.assertTrue(any(t.step_id == "S1" and t.canonical_rule_id == "R09"
+                            for t in traces))
+
+    def test_failed_step_prevents_later_steps_from_executing(self):
+        first = action()
+        first.step_id = "S1"
+        failed = action()
+        failed.step_id = "S2"
+        failed.rationale = "路径无碰撞"
+        later = action()
+        later.step_id = "S3"
+        verdict, traces = SemanticChecker().check_plan_with_trace(
+            [first, failed, later])
+        self.assertEqual(verdict.canonical_rule_id, "R10")
+        self.assertEqual({t.step_id for t in traces}, {"S1", "S2"})
+        self.assertEqual(later.completed_steps, [])
+
+    def test_full_analysis_does_not_cross_failed_step(self):
+        failed = action(evidence=[relation(rel=RELATION_OCCLUDED, obj="OBJ-02")])
+        failed.step_id = "S1"
+        failed.rationale = "路径无碰撞"
+        later = action()
+        later.step_id = "S2"
+        checker = SemanticChecker()
+        verdict, traces = checker.check_plan_with_trace(
+            [failed, later], evaluate_all=True)
+        self.assertEqual(verdict.canonical_rule_id, "R10")
+        self.assertEqual([t.canonical_rule_id for t in traces if not t.passed],
+                         ["R10", "R05"])
+        self.assertEqual({t.step_id for t in traces}, {"S1"})
+        self.assertEqual(later.completed_steps, [])
+        self.assertEqual(checker.breaker.consecutive_failures, 1)
+
+    def test_empty_plan_keeps_r03_verdict_and_trace(self):
+        verdict, traces = SemanticChecker().check_plan_with_trace([])
+        self.assertEqual(verdict.canonical_rule_id, "R03")
+        self.assertEqual(len(traces), 1)
+        self.assertEqual(traces[0].rule_id, "R3_EVIDENCE_SUFFICIENCY")
+        self.assertEqual(traces[0].step_id, "")
+
+    def test_legacy_plan_keeps_overridden_check_dispatch(self):
+        class RecordingChecker(SemanticChecker):
+            def __init__(self):
+                super(RecordingChecker, self).__init__()
+                self.calls = 0
+
+            def check(self, candidate, correction_count=0, correction_history=None):
+                self.calls += 1
+                return super(RecordingChecker, self).check(
+                    candidate, correction_count=correction_count,
+                    correction_history=correction_history)
+
+        checker = RecordingChecker()
+        self.assertTrue(checker.check_plan([action()]).passed)
+        self.assertEqual(checker.calls, 1)
+
+    def test_plan_full_analysis_rejects_recheck_without_calling_it(self):
+        calls = []
+
+        def recheck(candidate):
+            calls.append(candidate)
+            return True, ""
+
+        checker = SemanticChecker(llm_recheck=recheck)
+        with self.assertRaises(ValueError):
+            checker.check_plan_with_trace([action()], evaluate_all=True)
+        self.assertEqual(calls, [])
+
+
 class TestHumanReferenceEvaluation(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

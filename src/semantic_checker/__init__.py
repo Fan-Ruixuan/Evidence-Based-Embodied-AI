@@ -7,7 +7,7 @@
     scene_from_dict       严格 JSON 草稿 -> 候选计划
     run_evaluation        五场景人工裁决集 × 四模式离线对照
 """
-from .schema import ActionCandidate, Entity, SpatialRelation, Verdict
+from .schema import ActionCandidate, Entity, RuleTrace, SpatialRelation, Verdict
 from .rules import (DEFAULT_RULES, CapabilityOverclaimRule, EntityIdentityRule,
                     ReferenceFrameRule, RelationContradictionRule, VisibilityRule,
                     EvidenceSufficiencyRule, ConfidenceRule, UnknownRegionRule,
@@ -22,7 +22,7 @@ __version__ = "0.3.0"
 
 __all__ = [
     "SemanticChecker", "CircuitBreaker",
-    "ActionCandidate", "Entity", "SpatialRelation", "Verdict",
+    "ActionCandidate", "Entity", "SpatialRelation", "Verdict", "RuleTrace",
     "DEFAULT_RULES", "CapabilityOverclaimRule", "EntityIdentityRule",
     "ReferenceFrameRule", "RelationContradictionRule", "VisibilityRule",
     "EvidenceSufficiencyRule", "ConfidenceRule", "UnknownRegionRule",

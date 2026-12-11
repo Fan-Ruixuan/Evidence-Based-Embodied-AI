@@ -197,6 +197,118 @@ class TestLlmRecheckHook(unittest.TestCase):
         self.assertTrue(checker.check(good_action()).passed)
 
 
+class TestRuleTrace(unittest.TestCase):
+    """规则轨迹只暴露执行事实，不改变既有裁决与状态推进。"""
+
+    def test_pass_records_each_executed_rule(self):
+        checker = SemanticChecker()
+        verdict, traces = checker.check_with_trace(good_action())
+        self.assertTrue(verdict.passed)
+        self.assertEqual(len(traces), len(checker.rules))
+        self.assertTrue(all(t.passed and t.decision == "PASS" for t in traces))
+        self.assertTrue(all(not t.reason and not t.suggestion for t in traces))
+
+    def test_default_mode_stops_at_first_failure(self):
+        action = good_action()
+        action.rationale = "路径无碰撞"
+        verdict, traces = SemanticChecker().check_with_trace(action)
+        self.assertEqual(verdict.canonical_rule_id, "R10")
+        self.assertEqual(len(traces), 1)
+        self.assertEqual(traces[0].rule_id, "R10_CAPABILITY_OVERCLAIM")
+        self.assertEqual(traces[0].decision, "REVISE")
+        self.assertEqual(traces[0].reason, verdict.reason)
+
+    def test_visibility_trace_uses_result_canonical_rule(self):
+        missing_observed = ActionCandidate(
+            "grasp", "杯子",
+            [relation("杯子", "visible", frame="table", conf=0.9)])
+        verdict, traces = SemanticChecker().check_with_trace(missing_observed)
+        self.assertEqual(verdict.canonical_rule_id, "R03")
+        self.assertEqual(traces[-1].rule_id, "R1_VISIBILITY")
+        self.assertEqual(traces[-1].canonical_rule_id, "R03")
+
+        occluded = ActionCandidate(
+            "grasp", "杯子",
+            [relation("杯子", "occluded", obj="书本", conf=0.9, observed=True)])
+        verdict, traces = SemanticChecker().check_with_trace(occluded)
+        self.assertEqual(verdict.canonical_rule_id, "R05")
+        self.assertEqual(traces[-1].canonical_rule_id, "R05")
+
+    def test_evaluate_all_preserves_first_verdict_and_records_later_hit(self):
+        action = ActionCandidate(
+            "grasp", "杯子",
+            [relation("杯子", "occluded", obj="书本", conf=0.9, observed=True)],
+            rationale="抓取路径无碰撞")
+        checker = SemanticChecker()
+        verdict, traces = checker.check_with_trace(action, evaluate_all=True)
+        default_verdict, default_traces = SemanticChecker().check_with_trace(action)
+
+        self.assertEqual(verdict, default_verdict)
+        self.assertEqual(verdict.canonical_rule_id, "R10")
+        self.assertEqual(len(default_traces), 1)
+        self.assertEqual(len(traces), len(checker.rules))
+        self.assertEqual([t.canonical_rule_id for t in traces if not t.passed],
+                         ["R10", "R05"])
+        self.assertEqual(checker.breaker.consecutive_failures, 1)
+
+    def test_repeated_correction_appends_process_trace(self):
+        checker = SemanticChecker()
+        bad = ActionCandidate("grasp", "工具箱", [])
+        first = checker.check(bad)
+        verdict, traces = checker.check_with_trace(
+            bad, correction_count=1,
+            correction_history=[first.failure_signature])
+        self.assertEqual(verdict.canonical_rule_id, "R11")
+        self.assertEqual(traces[-2].canonical_rule_id, "R03")
+        self.assertEqual(traces[-1].rule_id, "R11_REPEATED_CORRECTION")
+        self.assertEqual(traces[-1].canonical_rule_id, "R11")
+
+    def test_correction_limit_has_only_process_trace(self):
+        verdict, traces = SemanticChecker().check_with_trace(
+            good_action(), correction_count=2)
+        self.assertEqual(verdict.canonical_rule_id, "R12")
+        self.assertEqual(len(traces), 1)
+        self.assertEqual(traces[0].canonical_rule_id, "R12")
+
+    def test_open_circuit_has_only_circuit_trace(self):
+        checker = SemanticChecker(circuit_threshold=1)
+        checker.check(ActionCandidate("grasp", "工具箱", []))
+        verdict, traces = checker.check_with_trace(good_action())
+        self.assertTrue(verdict.circuit_open)
+        self.assertEqual(len(traces), 1)
+        self.assertEqual(traces[0].canonical_rule_id, "CIRCUIT_BREAKER")
+
+    def test_old_and_trace_entry_points_return_equal_verdicts(self):
+        failed = good_action()
+        failed.rationale = "目标必然可达"
+        for candidate in (good_action(), failed):
+            with self.subTest(rule=SemanticChecker().check(candidate).canonical_rule_id):
+                old = SemanticChecker().check(candidate)
+                traced, _ = SemanticChecker().check_with_trace(candidate)
+                self.assertEqual(traced, old)
+
+
+class TestTraceLlmBoundary(unittest.TestCase):
+    def test_default_mode_keeps_recheck_and_full_analysis_never_calls_it(self):
+        calls = []
+
+        def recheck(action):
+            calls.append(action)
+            return False, "复核未通过"
+
+        checker = SemanticChecker(llm_recheck=recheck)
+        verdict, traces = checker.check_with_trace(good_action())
+        self.assertEqual(verdict.rule_id, "LLM_RECHECK")
+        self.assertEqual(len(traces), len(checker.rules))
+        self.assertTrue(all(t.passed for t in traces))
+        self.assertEqual(len(calls), 1)
+
+        calls[:] = []
+        with self.assertRaises(ValueError):
+            checker.check_with_trace(good_action(), evaluate_all=True)
+        self.assertEqual(calls, [])
+
+
 class TestParser(unittest.TestCase):
     """阶段一文本模拟解析器。"""
 
