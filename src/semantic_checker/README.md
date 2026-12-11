@@ -94,7 +94,7 @@ python src/semantic_checker/scene_card.py coverage --out-dir experiments  # 覆�
 python src/semantic_checker/variants_eval.py --output-dir experiments
 ```
 
-首轮离线结果：18 组变体中 12 组离线执行、6 组英文待 VLM；口语变体一致 **6/6**，事实矛盾未被带偏 **3/3**，诱导确定被 R10 拦截（中文）**3/3**。这只是**指令扰动初步观察**，不构成鲁棒性验证；英文变体需真实模型调用与人工确认后单独统计。
+首轮结果：中文 12 组离线执行，口语变体一致 **6/6**，事实矛盾未被带偏 **3/3**，诱导确定被 R10 拦截 **3/3**。英文 6 组因 VLM 服务账户欠费（HTTP 400 `Arrearage`）**未执行、不计入结论**，失败记录留档 `experiments/vlm_variants/`，后续换按量计费服务补跑后更新。这只是**指令扰动初步观察**，不构成鲁棒性验证。
 
 ## 代码用法
 

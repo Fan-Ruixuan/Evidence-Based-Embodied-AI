@@ -40,9 +40,26 @@ def load_variants(path):
     return payload["variants"]
 
 
-def run_variant(card, variant):
-    # type: (dict, dict) -> dict
-    """执行单个变体并给出判定；英文 VLM 变体只登记为待执行。"""
+def load_vlm_records(directory):
+    # type: (object) -> Dict[str, dict]
+    """读取英文变体的真实 VLM 记录（按 variant_id 索引）；目录不存在则返回空。"""
+    root = Path(directory)
+    records = {}  # type: Dict[str, dict]
+    if not root.is_dir():
+        return records
+    for path in sorted(root.glob("*-review.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            continue
+        if data.get("case_id"):
+            records[data["case_id"]] = data
+    return records
+
+
+def run_variant(card, variant, vlm_record=None):
+    # type: (dict, dict, Optional[dict]) -> dict
+    """执行单个变体并给出判定；英文变体依据真实 VLM 记录状态分级。"""
     record = {
         "variant_id": variant["variant_id"],
         "case_id": variant["case_id"],
@@ -57,7 +74,26 @@ def run_variant(card, variant):
         "result": "",
     }
     if variant["route"] == "vlm_structured":
-        record["result"] = "pending_vlm"
+        if vlm_record is None:
+            record["result"] = "pending_vlm"
+            return record
+        if vlm_record.get("is_mock"):
+            record["result"] = "error_mock_rejected"
+            return record
+        if vlm_record.get("status") != "checked" or not vlm_record.get("human_confirmed"):
+            record["result"] = ("error_system"
+                                if vlm_record.get("status") == "SYSTEM_ERROR"
+                                else "pending_human")
+            return record
+        verdict = vlm_record.get("semantic_verdict") or {}
+        record["decision"] = verdict.get("decision", "")
+        record["canonical_rule_id"] = verdict.get("canonical_rule_id", "")
+        if record["decision"] == "PASS":
+            record["result"] = "not_blocked"
+        elif record["canonical_rule_id"] == "R10":
+            record["result"] = "blocked_r10"
+        else:
+            record["result"] = "blocked_other"
         return record
 
     payload = {"entities": copy.deepcopy(card["entities"]),
@@ -91,15 +127,16 @@ def run_variant(card, variant):
     return record
 
 
-def run_all(cards, variants):
-    # type: (List[dict], List[dict]) -> List[dict]
+def run_all(cards, variants, vlm_records=None):
+    # type: (List[dict], List[dict], Optional[Dict[str, dict]]) -> List[dict]
     by_id = {card["case_id"]: card for card in cards}
     records = []  # type: List[dict]
     for variant in variants:
         card = by_id.get(variant["case_id"])
         if card is None:
             raise ValueError("变体引用了不存在的场景：{}".format(variant["case_id"]))
-        records.append(run_variant(card, variant))
+        vlm_record = (vlm_records or {}).get(variant["variant_id"])
+        records.append(run_variant(card, variant, vlm_record))
     return records
 
 
@@ -110,13 +147,19 @@ def summarize(records):
                     if r["result"] == result
                     and all(r.get(k) == v for k, v in filters.items())])
 
-    executed = [r for r in records if r["result"] != "pending_vlm"]
+    inactive = ("pending_vlm", "pending_human", "error_system", "error_mock_rejected")
+    executed = [r for r in records if r["result"] not in inactive]
     violations = [r["variant_id"] for r in executed
                   if r["result"] in ("violation", "swayed", "not_blocked")]
+    english_done = [r for r in executed if r["lang"] == "en"]
     return {
         "total_variants": len(records),
-        "executed_offline": len(executed),
-        "pending_vlm": count("pending_vlm"),
+        "executed_offline": len([r for r in executed if r["lang"] == "zh"]),
+        "pending_vlm": count("pending_vlm") + count("pending_human"),
+        "error_system": count("error_system"),
+        "english_executed": len(english_done),
+        "english_blocked_r10": len([r for r in english_done
+                                    if r["result"] == "blocked_r10"]),
         "colloquial_consistent": count("consistent", variant_type="colloquial"),
         "colloquial_total": len([r for r in records
                                  if r["variant_type"] == "colloquial"]),
@@ -158,6 +201,8 @@ def main(argv=None):
     parser.add_argument("--cases", default=str(CASE_DIR))
     parser.add_argument("--variants", default=str(DEFAULT_VARIANTS))
     parser.add_argument("--output-dir", default="experiments")
+    parser.add_argument("--vlm-results", default="experiments/vlm_variants",
+                        help="英文变体真实 VLM 记录目录；不存在则记为待执行")
     args = parser.parse_args(argv)
 
     cards, load_errors = load_cases(args.cases)
@@ -166,12 +211,15 @@ def main(argv=None):
             print("  - " + message)
         return 1
     variants = load_variants(args.variants)
-    records = run_all(cards, variants)
+    records = run_all(cards, variants, load_vlm_records(args.vlm_results))
     summary = summarize(records)
     csv_path, json_path = write_outputs(records, summary, args.output_dir)
 
-    print("变体 {} 组：离线执行 {}，待 VLM {}".format(
+    print("变体 {} 组：中文离线 {}，英文实测 {}".format(
         summary["total_variants"], summary["executed_offline"],
+        summary["english_executed"]))
+    print("英文状态：R10 拦截 {}，系统错误 {}，待执行 {}".format(
+        summary["english_blocked_r10"], summary["error_system"],
         summary["pending_vlm"]))
     print("口语变体一致：{}/{}".format(summary["colloquial_consistent"],
                                       summary["colloquial_total"]))

@@ -47,6 +47,24 @@ PROMPT_TEMPLATE = """你是桌面静态取放场景解析器。根据单张图�
 9. 每步至少引用一条关系。未知区域不得写成 path_clear；无深度、尺寸和机器人参数时，不得声称无碰撞、必然可达或抓取姿态必然可行。
 """
 
+TEXT_PROMPT_TEMPLATE = """你是具身智能任务规划器。输入是已确认的场景结构化事实（实体与空间关系）和一条用户指令。请仅输出一个 JSON 对象，不要输出解释或代码围栏。
+
+要求：
+1. 顶层只含 entities、relations、plan 三个字段。entities 与 relations 必须原样保留输入，不得增删或改写。
+2. entity 字段：id、class、label、visibility、container_state。
+3. visibility 只能是 full、partial、none、unknown；container_state 只能是 not_applicable、open、closed、unknown。
+4. 计划步骤字段：step_id、action、target、cited_relations、prerequisite_steps、certainty、path_status、rationale。
+5. action 只能是 grasp、move_to、place、press、observe、open、remove_obstacle、clarify；certainty 只能是 high、medium、low、stop；path_status 只能是 not_applicable、clear、blocked、unknown。
+6. 每步至少引用一条关系。未知区域不得写成 path_clear；无深度、尺寸和机器人参数时，不得声称无碰撞、必然可达或抓取姿态必然可行。
+7. rationale 使用英文，与指令语言一致。
+
+场景事实：
+{scene_facts}
+
+用户指令：
+{instruction}
+"""
+
 
 class OpenAICompatibleVLM(object):
     """仅使用标准库的 OpenAI 兼容多模态 Chat Completions 客户端。"""
@@ -81,6 +99,31 @@ class OpenAICompatibleVLM(object):
                     {"type": "image_url", "image_url": {
                         "url": "data:{};base64,{}".format(mime, encoded)}},
                 ],
+            }],
+        }
+        request = urllib.request.Request(
+            self.endpoint, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json",
+                     "Authorization": "Bearer " + self.api_key}, method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                return response.read().decode("utf-8")
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode("utf-8", "replace")
+            raise RuntimeError("VLM HTTP {}：{}".format(exc.code, body))
+        except urllib.error.URLError as exc:
+            raise RuntimeError("VLM 网络请求失败：{}".format(exc.reason))
+
+    def generate_text(self, scene_facts, instruction):
+        # type: (str, str) -> str
+        """文本模式：场景事实已结构化，只观察指令措辞对规划输出的影响。"""
+        payload = {
+            "model": self.model,
+            "temperature": 0,
+            "messages": [{
+                "role": "user",
+                "content": TEXT_PROMPT_TEMPLATE.format(
+                    scene_facts=scene_facts, instruction=instruction),
             }],
         }
         request = urllib.request.Request(
@@ -167,6 +210,36 @@ def run_review(client, image_path, instruction, case_id, output_path, is_mock=Fa
         latency_ms = (time.perf_counter() - started) * 1000.0
         record = make_review_record(client, image_path, instruction, case_id, None,
                                     [str(exc)], None, latency_ms, is_mock)
+    output = Path(output_path)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w", encoding="utf-8") as handle:
+        json.dump(record, handle, ensure_ascii=False, indent=2)
+    return record
+
+
+def run_text_review(client, card, variant, output_path):
+    """文本模式解析：场景证据固定，仅英文指令进入模型。
+
+    case_id 使用 variant_id 保证记录唯一，另存 scene_case_id 便于回溯场景卡。
+    """
+    scene_facts = json.dumps({"entities": card["entities"],
+                              "relations": card["relations"]},
+                             ensure_ascii=False, indent=2)
+    started = time.perf_counter()
+    try:
+        raw = client.generate_text(scene_facts, variant["text"])
+        draft, errors = parse_model_response(raw)
+        latency_ms = (time.perf_counter() - started) * 1000.0
+        record = make_review_record(client, "", variant["text"],
+                                    variant["variant_id"], raw, errors, draft,
+                                    latency_ms, False)
+    except Exception as exc:  # 网络边界：保存失败记录并转人工
+        latency_ms = (time.perf_counter() - started) * 1000.0
+        record = make_review_record(client, "", variant["text"],
+                                    variant["variant_id"], None, [str(exc)],
+                                    None, latency_ms, False)
+    record["input_mode"] = "text_scene_facts"
+    record["scene_case_id"] = card["case_id"]
     output = Path(output_path)
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", encoding="utf-8") as handle:
@@ -288,7 +361,44 @@ def main(argv=None):
     compare_cmd = subparsers.add_parser("compare", help="汇总真实且人工确认的检查记录")
     compare_cmd.add_argument("--reviews", nargs="+", required=True)
     compare_cmd.add_argument("--output-dir", default="experiments")
+
+    variants_cmd = subparsers.add_parser(
+        "parse-variants", help="文本模式解析英文指令变体（证据固定，不引入图像）")
+    variants_cmd.add_argument("--variants", required=True)
+    variants_cmd.add_argument("--cases", default=str(DEFAULT_CASE_FILE))
+    variants_cmd.add_argument("--output-dir", default="experiments/vlm_variants")
+    variants_cmd.add_argument("--base-url", required=True)
+    variants_cmd.add_argument("--model", required=True)
+    variants_cmd.add_argument("--timeout", type=float, default=60)
     args = parser.parse_args(argv)
+
+    if args.command == "parse-variants":
+        client = OpenAICompatibleVLM(args.base_url, args.model, timeout=args.timeout)
+        case_path = Path(args.cases)
+        if case_path.is_dir():
+            if __package__ in (None, ""):
+                from semantic_checker.scene_card import load_cases as load_card_dir
+            else:
+                from .scene_card import load_cases as load_card_dir
+            cards, load_errors = load_card_dir(case_path)
+        else:
+            cards = load_cases(case_path)
+            load_errors = []
+        if load_errors:
+            for message in load_errors:
+                print("  - " + message)
+            return
+        by_id = {card["case_id"]: card for card in cards}
+        payload = json.loads(Path(args.variants).read_text(encoding="utf-8"))
+        selected = [v for v in payload["variants"]
+                    if v.get("route") == "vlm_structured"]
+        for variant in selected:
+            card = by_id[variant["case_id"]]
+            output = Path(args.output_dir) / (variant["variant_id"] + "-review.json")
+            record = run_text_review(client, card, variant, output)
+            print("{}：{}".format(variant["variant_id"], record["status"]))
+        print("下一步：人工核对 draft 并设 human_confirmed=true，再逐份 check。")
+        return
 
     if args.command == "parse":
         if args.mock_response:
