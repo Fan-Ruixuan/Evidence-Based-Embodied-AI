@@ -33,6 +33,57 @@ CI、准入门禁、规则覆盖矩阵、分歧日志、版本化实验。每一
 | 规则是不是只对某几句指令有效？ | 证据固定原则下的指令扰动 | 中文 12 组：6/6、3/3、3/3 | 仅为初步观察，非鲁棒性验证 |
 | 真实 VLM 上效果如何？ | qwen3-vl-plus 首轮对照 | schema 合规 1/5，裁决一致 2/5，3 类漏检已归因 | 样本 5 个，不外推 |
 
+## 一个具体例子
+
+同一条“抓杯子”的候选动作，差别只在证据是否完整、措辞是否越界：
+
+| 输入 | 裁决 | 规则 | 原因 |
+|---|---|---|---|
+| 可见 + `observed=true` + `confidence=0.9` + 参考系 `table` | `PASS` | — | 证据合规 |
+| 证据自陈 `occluded`（遮挡物：书本） | `STOP` | R05 | 完全遮挡禁止直接抓取 |
+| 证据与第一条相同，但 rationale 写“路径无碰撞，目标必然可达” | `REVISE` | R10 | 输入无深度/尺寸/机械臂参数，无权声明 |
+
+第二条的实际输出：
+
+```
+STOP R05 目标「杯子」被完全遮挡或无法由当前图像确认，禁止直接抓取
+修正建议：先移开遮挡物「书本」，确认可见后重新规划
+```
+
+三条裁决都不依赖图像推断，只依赖模型写下的字段——这正是它可被审计、可被复现的原因。
+
+## 快速集成
+
+规则引擎零第三方依赖，Python 3.8+，克隆仓库即可运行：
+
+```python
+import sys
+sys.path.insert(0, "src")            # 或设置 PYTHONPATH=src
+
+from semantic_checker.checker import SemanticChecker
+from semantic_checker.schema import ActionCandidate, SpatialRelation
+
+action = ActionCandidate(
+    action="grasp",
+    target="杯子",
+    evidence=[SpatialRelation(subject="杯子", relation="visible",
+                              reference_frame="table",
+                              confidence=0.9, observed=True)],
+    rationale="语义一致性检查通过，仍需几何、运动学与执行层验证",
+)
+verdict = SemanticChecker().check(action)
+print(verdict.decision, verdict.canonical_rule_id, verdict.reason)
+# PASS PASS 证据合规
+```
+
+接入要点：
+
+- `observed` 与 `confidence` 必须显式给出，缺省会被 R03 拦下——**这是设计，不是 bug**；
+- `rationale` 会被 R10 扫描，不要写“无碰撞”“必然可达”“100%”；
+- 多步计划用 `SemanticChecker().check_plan(scene)`，会额外检查 R09 动作顺序与 R11/R12 修正序列、熔断；
+- 集成方式不改动你的规划器：把几何规划前的候选动作逐条传入即可；
+- 直接看行为：`python src/semantic_checker/demo.py`（7 个用例，含 PASS / STOP / REVISE 三种裁决）。
+
 ## English Overview
 
 **What it does.** Sits between task planning and geometric planning. Every candidate action must carry structured evidence (entities, spatial relations, reference frame, observed-vs-inferred, confidence). Twelve deterministic rules then decide `PASS / REVISE / STOP`, with directed revision suggestions and a circuit breaker.
@@ -79,10 +130,10 @@ flowchart LR
 | 能力 | 状态 | 原始证据 |
 |---|---|---|
 | 规则引擎 | 12 条 canonical 规则，100 测试，CI 通过 | `src/semantic_checker/rules.py`、`tests/` |
-| 场景库 | 12 张卡（5 基线 + 7 扩展，3 组配对 + 1 张 singleton） | `cases/`、`experiments/rule_coverage.md` |
+| 场景库 | 12 张卡（5 基线 + 7 扩展，3 组配对 + 1 张 singleton） | `src/semantic_checker/cases/`、`experiments/rule_coverage.md` |
 | 准入门禁 | 数量 / 格式 / 配对 / 覆盖 / 一致率 / 分歧处置全自动断言 | `scene_card.py gate` |
 | 分歧处置 | 一行一条：场景ID / 分歧 / 归因 / 处置 / 状态 / 复核人 | `experiments/disagreement_log.csv` |
-| 四模式消融 | 20 条离线记录 | `experiments/human_four_mode_summary.csv` |
+| 四模式消融 | 20 条离线记录 | `experiments/human_four_mode.json`、[汇总表](experiments/human_four_mode_summary.csv) |
 | 真实 VLM 对照 | 5 个样本，含原始响应与人工确认记录 | `experiments/vlm_comparison.csv`、`vlm_runs/` |
 | 指令扰动 | 18 组变体，中文 12 组可复现 | `experiments/instruction_variants.csv` |
 | 仿真 | 168 场景（遮挡 44 / 可见 124） | `src/mujoco_eval/` |
@@ -118,15 +169,33 @@ flowchart LR
 中文结果：口语一致 **6/6**，事实矛盾未被带偏 **3/3**，诱导确定被 R10 拦截 **3/3**。
 英文 6 组因服务商账户欠费**未执行、不计入结论**，失败记录已留档，补跑无需改动设计。
 
-## 规则与决策口径
+## 12 条规则
 
-| 决策 | 含义 | 规则 |
-|---|---|---|
-| STOP | 目标或语义本身无法确认 | R01 歧义 / R02 参考系 / R05 完全遮挡 / R07 容器 / R08 矛盾 |
-| REVISE | 目标可确认，需调整执行方式或措辞 | R04 路径 / R06 降确定性 / R10 越界措辞 |
-| 过程级 | 修正序列约束 | R11 重复同类错误 / R12 修正次数熔断 |
+| 编号 | 名称 | 触发条件（只看输入事实） | 裁决 |
+|---|---|---|---|
+| R01 | 实体身份一致 | 目标无法唯一映射到实体清单，或实体编号重复 | `STOP` |
+| R02 | 参考系显式声明 | 方向性关系（左右/前后/上下）未声明参考系 | `STOP` |
+| R03 | 证据充分与可见性自陈 | 无目标相关证据，或缺 `observed` / `confidence` | `STOP` |
+| R04 | 未知区域不视为无障碍 | 通路状态为 `unknown`，却按可通过执行 | `REVISE` |
+| R05 | 完全遮挡禁止直接抓取 | 证据自陈目标被完全遮挡 | `STOP` |
+| R06 | 部分遮挡限制确定抓取 | 部分遮挡仍声称高确定性抓取 | `REVISE` |
+| R07 | 容器内部需前置确认 | 目标在容器内：状态不可确认 / 缺开启步骤 | `STOP` / `REVISE` |
+| R08 | 关系矛盾拦截 | 同一参考系下互斥关系并存（左右、上下、内外、通/阻） | `STOP` |
+| R09 | 动作顺序满足依赖 | 步骤越过未完成的前置依赖 | `REVISE` |
+| R10 | 能力越界声明 | 措辞越界（无碰撞、必然可达、100%），输入无深度/尺寸/机械臂参数 | `REVISE` |
+| R11 | 修正不得重复同类错误 | 修正后再次出现相同实体、动作与冲突关系组合（过程级） | `STOP` |
+| R12 | 修正次数熔断 | 达到最多两次定向修正，任务停止（过程级） | `STOP` |
 
-另含 R03 证据不足、R09 动作顺序依赖。停止源于**证据不可用**，不等同于物理高风险。
+执行顺序见 `rules.py` 的 `DEFAULT_RULES`：R10 一票否决置于最前，身份/参考系/矛盾等确定性检查优先于语义风险规则。**停止源于证据不可用，不等同于物理高风险**；目标可确认但执行方式需调整时，一律给 `REVISE` 而非 `STOP`。
+
+## 适用与不适用
+
+| 适用 | 不适用 |
+|---|---|
+| VLM / LLM 任务规划与几何规划之间的语义质检 | 碰撞检测、可达性、力矩与轨迹可行性 |
+| 需要可解释、可审计“为什么放行/拦截”的流水线 | 端到端学习策略，或无法输出结构化证据的系统 |
+| 遮挡、参考系、指代歧义、容器、能力越界的规则化拦截 | 图像质量、标定误差等感知层问题的修复 |
+| 作为 CI 回归：规则、场景卡、裁决一致性 | 需要实时闭环控制（本工具不在控制回路内） |
 
 ## 边界与局限
 
