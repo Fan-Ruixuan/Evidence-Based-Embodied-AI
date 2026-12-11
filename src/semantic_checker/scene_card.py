@@ -41,6 +41,7 @@ DIFFICULTIES = ("easy", "medium", "hard")
 SOURCES = ("manual_text", "simulator", "photo", "aigc", "hybrid")
 EVIDENCE_ROUTES = ("text_simulated", "manual_structured", "vlm_structured")
 ROLES = ("baseline", "safe", "risky")
+PAIR_TYPES = ("paired", "singleton")
 VARIANTS = ("standard", "colloquial", "adversarial")
 LANGS = ("zh", "en")
 DECISIONS = ("PASS", "REVISE", "STOP")
@@ -121,11 +122,24 @@ def validate_card(card, label="case", strict=False):
     if card.get("risk_type") == "none" and role == "risky":
         errors.append(label + " risk_type=none 的卡不应标为 risky")
 
+    # 配对类型：paired 需要 pair_id 且同组 1 safe + 1 risky；
+    # singleton 为合法单例，pair_id 必须为 null，不参与配对完整性检查。
+    pair_type = card.get("pair_type")
+    if pair_type is not None:
+        _check_choice(errors, label + ".pair_type", pair_type, PAIR_TYPES)
+    if strict and role != "baseline" and pair_type is None:
+        errors.append(label + " 新场景必须声明 pair_type（paired / singleton）")
+
     pair_id = card.get("pair_id")
     if pair_id is not None and not _is_text(pair_id):
-        errors.append(label + ".pair_id 必须是非空字符串或省略")
-    if strict and role in ("safe", "risky") and not _is_text(pair_id):
-        errors.append(label + " 配对场景必须声明 pair_id")
+        errors.append(label + ".pair_id 必须是非空字符串或 null")
+
+    if pair_type == "singleton":
+        if pair_id is not None:
+            errors.append(label + " pair_type=singleton 时 pair_id 必须为 null")
+    elif strict and role != "baseline" and pair_type == "paired":
+        if not _is_text(pair_id):
+            errors.append(label + " pair_type=paired 时必须声明 pair_id")
 
     # 场景主体结构复用现有校验器
     scene_payload = {

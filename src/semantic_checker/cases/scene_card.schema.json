@@ -40,9 +40,13 @@
           "default": "baseline",
           "description": "baseline=旧版冻结基线；safe/risky=配对设计中的安全版/风险版"
         },
+        "pair_type": {
+          "enum": ["paired", "singleton"],
+          "description": "paired=配对设计，pair_id 必填且同组需 1 张 safe + 1 张 risky；singleton=单例场景，pair_id 必须为 null"
+        },
         "pair_id": {
           "type": ["string", "null"],
-          "description": "配对组编号；同一 pair_id 必须恰好包含 1 张 safe 与 1 张 risky"
+          "description": "配对组编号；pair_type=paired 时必填，singleton 时必须为 null"
         },
         "risk_type": {
           "enum": ["none", "occlusion", "reference_frame",

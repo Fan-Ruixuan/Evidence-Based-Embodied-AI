@@ -51,6 +51,7 @@ def make_new_card(case_id="s9-b", role="risky", **overrides):
     card = make_card(case_id)
     card.update({
         "role": role,
+        "pair_type": "paired",
         "pair_id": "S9",
         "risk_type": "occlusion",
         "difficulty": "easy",
@@ -133,6 +134,40 @@ class TestCrossChecks(unittest.TestCase):
         card["instructions"][0]["variant_type"] = "random"
         errors = validate_card(card, strict=True)
         self.assertTrue(any("variant_type" in error for error in errors))
+
+
+class TestPairType(unittest.TestCase):
+    def test_singleton_passes_strict(self):
+        card = make_new_card("s12-x", role="risky")
+        card["pair_type"] = "singleton"
+        card["pair_id"] = None
+        self.assertEqual(validate_card(card, strict=True), [])
+
+    def test_singleton_with_pair_id_blocked(self):
+        card = make_new_card("s12-x", role="risky")
+        card["pair_type"] = "singleton"
+        card["pair_id"] = "S12"
+        errors = validate_card(card, strict=True)
+        self.assertTrue(any("singleton" in error for error in errors))
+
+    def test_new_card_without_pair_type_blocked(self):
+        card = make_new_card()
+        card.pop("pair_type")
+        errors = validate_card(card, strict=True)
+        self.assertTrue(any("pair_type" in error for error in errors))
+
+    def test_invalid_pair_type_blocked(self):
+        card = make_new_card(pair_type="triple")
+        errors = validate_card(card, strict=True)
+        self.assertTrue(any("pair_type" in error for error in errors))
+
+    def test_singleton_ignored_by_pair_completeness(self):
+        singleton = make_new_card("s12-x", role="risky")
+        singleton["pair_type"] = "singleton"
+        singleton["pair_id"] = None
+        cards = [make_new_card("s9-a", role="safe"),
+                 make_new_card("s9-b", role="risky"), singleton]
+        self.assertEqual(validate_cards(cards, strict=True), [])
 
 
 class TestCoverage(unittest.TestCase):
