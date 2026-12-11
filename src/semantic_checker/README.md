@@ -44,7 +44,7 @@ python src/semantic_checker/scene_card.py coverage --out-dir experiments
 python src/semantic_checker/scene_card.py gate    # 阶段一准入门禁
 ```
 
-当前为 **86 个测试**。阶段三覆盖每条新规则、五场景人工一致性、反事实输入、修正重复/次数限制、畸形 JSON、VLM Mock 和人工确认门闩；场景卡校验与覆盖矩阵另有 15 个测试。
+测试总数以 CI 与上述命令的**实际输出为准**，本文档不写死数字（避免多处维护漂移）。覆盖范围：12 条规则各自的拦截与放行边界、五场景人工一致性、反事实输入、修正重复/次数限制、畸形 JSON、VLM Mock 与人工确认门闩；`test_scene_card.py` 承担场景卡校验、`pair_type`/singleton、覆盖矩阵与准入门禁（含失败路径）；`test_variants.py` 承担指令变体、VLM 记录合并与 R10 双语词表。
 
 ## 五场景人工裁决集
 

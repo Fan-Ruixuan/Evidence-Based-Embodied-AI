@@ -4,12 +4,14 @@ PYTHON ?= python
 .PHONY: help test test-sim demo eval sim coverage gate variants
 
 help:
-	@echo "make test      零依赖单元测试（规则校验器，56 个）"
+	@echo "make test      零依赖单元测试（规则/场景卡/变体，数量以实际输出为准）"
 	@echo "make test-sim  仿真几何测试（需 pip install -r requirements-sim.txt）"
 	@echo "make demo      运行文本案例演示"
 	@echo "make eval      复现五场景四模式离线对照 -> experiments/"
 	@echo "make sim       复现 168 场景仿真评估 -> experiments/（需仿真依赖）"
 	@echo "make coverage  生成 12 条规则 × 场景的覆盖矩阵"
+	@echo "make gate      阶段一准入门禁（数量/格式/配对/覆盖/一致率/分歧处置）"
+	@echo "make variants  指令扰动离线观察 -> experiments/"
 
 test:
 	$(PYTHON) -m unittest discover -s src/semantic_checker/tests -t src -v
