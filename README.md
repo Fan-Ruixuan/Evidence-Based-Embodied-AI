@@ -45,7 +45,7 @@ flowchart LR
 | 能力 | 状态 | 证据（点击可查） |
 |---|---|---|
 | 前置校验器（动作举证） | 演示原型 | 12 条 canonical 规则、56 个单测（[rules.py](src/semantic_checker/rules.py)、[checker.py](src/semantic_checker/checker.py)）；保留旧 `rule_id`，支持 `PASS / REVISE / STOP` |
-| 五场景人工裁决对照 | 离线回归已跑通 | 5 个冻结场景 × 4 模式 = 20 条记录（[裁决集](src/semantic_checker/cases/five_scenes.json)、[汇总表](experiments/human_four_mode_summary.csv)）；输入是人工结构化事实，**不是真实 VLM 有效性测量** |
+| 场景库与人工裁决对照 | 12 卡通过准入门禁 | 12 张场景卡（5 基线 + 7 扩展），case 级规则覆盖 **10/10**，裁决与人工参考 **12/12 一致**（[覆盖矩阵](experiments/rule_coverage.md)、[分歧日志](experiments/disagreement_log.csv)）；离线四模式 20 条记录见[汇总表](experiments/human_four_mode_summary.csv)，输入为人工结构化事实，**不是真实 VLM 有效性测量** |
 | 真实 VLM 接入 | 首轮实测已完成 | qwen3-vl-plus 跑五张原图：原始 schema 合规 1/5，规则裁决与人工一致 2/5（[对照表](experiments/vlm_comparison.csv)、[原始记录](experiments/vlm_runs/)）；样本仅 5 个，不外推拦截率 |
 | 仿真评估 | 规则行为演示 | MuJoCo 168 个场景（遮挡 44 / 可见 124），展示规则层行为边界（[指标](experiments/sim_metrics.csv)、[报告](docs/03-校验层消融-仿真报告.md)）；**非拦截率实测** |
 | 底座：图文多模态 RAG | 外部项目经验 | 举证责任思想的来源，代码不在本仓库 |
@@ -78,6 +78,7 @@ pytest src/semantic_checker/tests -q
 make test       # 零依赖单元测试
 make eval       # 五场景四模式离线对照
 make sim        # 168 场景仿真评估（需先安装 requirements-sim.txt）
+make gate       # 阶段一准入门禁（场景卡、覆盖、一致率、分歧处置）
 ```
 
 阶段三五场景人工裁决集与四模式离线对照：
