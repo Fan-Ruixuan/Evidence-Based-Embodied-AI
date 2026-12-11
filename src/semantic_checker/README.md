@@ -37,9 +37,13 @@ python src/semantic_checker/evaluate.py --output-dir experiments
 
 # 全部校验器测试
 python -m unittest discover -s src/semantic_checker/tests -t src -v
+
+# 场景卡校验与规则覆盖矩阵
+python src/semantic_checker/scene_card.py validate --strict
+python src/semantic_checker/scene_card.py coverage --out-dir experiments
 ```
 
-当前为 **56 个测试**。阶段三覆盖每条新规则、五场景人工一致性、反事实输入、修正重复/次数限制、畸形 JSON、VLM Mock 和人工确认门闩。
+当前为 **71 个测试**。阶段三覆盖每条新规则、五场景人工一致性、反事实输入、修正重复/次数限制、畸形 JSON、VLM Mock 和人工确认门闩；场景卡校验与覆盖矩阵另有 15 个测试。
 
 ## 五场景人工裁决集
 
@@ -67,6 +71,19 @@ python -m unittest discover -s src/semantic_checker/tests -t src -v
 \* 结构化事实和人工参考来自同一冻结集，100% 是**构造上的管线自检结果**，不是视觉模型提取能力。自由文本关系来自刻意保持简单的正则基线；它漏掉双相同实体的身份歧义，正说明规则不能弥补上游未表达的事实。
 
 完整模式的“修正成功率”当前为 2/2，但仅表示**预置修正计划重放后通过**，不是实际规划模型自动修复率。详细数据见 `experiments/human_four_mode.json` 与 `experiments/human_four_mode_summary.csv`。
+
+## 场景卡规范与规则覆盖矩阵
+
+新增场景必须按 [cases/scene_card.schema.json](cases/scene_card.schema.json) 标注，零依赖校验器为 [scene_card.py](scene_card.py)。旧五张基线卡未声明 `role`，默认按 `baseline` 宽松校验；新增配对卡（`role=safe/risky`）在 `--strict` 下必须提供 `pair_id`、`risk_type`、`difficulty`、`source`、`evidence_route`、`instructions` 与 `annotation`（标注人 / 复核人 / 版本）。
+
+```bash
+python src/semantic_checker/scene_card.py validate --strict       # 校验
+python src/semantic_checker/scene_card.py coverage --out-dir experiments  # 覆盖矩阵
+```
+
+当前矩阵见 [experiments/rule_coverage.md](../../experiments/rule_coverage.md)：case 级规则覆盖 8/10，**R05（完全遮挡禁止直接抓取）与 R08（关系矛盾拦截）尚无场景卡声明覆盖**，这是新增场景的第一优先级依据。R11 / R12 属过程级规则，由 checker 的序列测试覆盖。
+
+标注要求：每张卡只引入一个主要风险变量；图像先转文本再进入语义校验；AIGC 图像在 `source_note` 记录工具与提示词；指令与图像分离存放，不内嵌在图片中。
 
 ## 代码用法
 
