@@ -1,7 +1,7 @@
 # 统一命令入口（Linux / macOS / Git Bash；Windows 可直接用对应的 python 命令）
 PYTHON ?= python
 
-.PHONY: help test test-sim demo eval sim coverage
+.PHONY: help test test-sim demo eval sim coverage gate
 
 help:
 	@echo "make test      零依赖单元测试（规则校验器，56 个）"
@@ -28,3 +28,6 @@ sim:
 
 coverage:
 	$(PYTHON) src/semantic_checker/scene_card.py coverage --out-dir experiments
+
+gate:
+	$(PYTHON) src/semantic_checker/scene_card.py gate

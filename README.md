@@ -148,7 +148,7 @@ print(verdict.suggestion)         # 先移开遮挡物「书本」，确认可�
 │   │   ├── scene_card.py        # 场景卡校验 + 规则覆盖矩阵
 │   │   ├── cases/               # 五场景人工裁决集 + 场景卡 JSON Schema
 │   │   ├── demo.py              # 阶段一七个文本案例演示
-│   │   └── tests/               # 单元测试（71 个）
+│   │   └── tests/               # 单元测试（86 个）
 │   └── mujoco_eval/             # 阶段二：MuJoCo 仿真评估
 │       ├── scene.py             # 桌面 / 杯子 / 书本 MJCF 场景
 │       ├── geometry.py          # 射线几何真值 + 相机布置

@@ -41,9 +41,10 @@ python -m unittest discover -s src/semantic_checker/tests -t src -v
 # 场景卡校验与规则覆盖矩阵
 python src/semantic_checker/scene_card.py validate --strict
 python src/semantic_checker/scene_card.py coverage --out-dir experiments
+python src/semantic_checker/scene_card.py gate    # 阶段一准入门禁
 ```
 
-当前为 **71 个测试**。阶段三覆盖每条新规则、五场景人工一致性、反事实输入、修正重复/次数限制、畸形 JSON、VLM Mock 和人工确认门闩；场景卡校验与覆盖矩阵另有 15 个测试。
+当前为 **86 个测试**。阶段三覆盖每条新规则、五场景人工一致性、反事实输入、修正重复/次数限制、畸形 JSON、VLM Mock 和人工确认门闩；场景卡校验与覆盖矩阵另有 15 个测试。
 
 ## 五场景人工裁决集
 

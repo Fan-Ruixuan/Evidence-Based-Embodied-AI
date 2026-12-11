@@ -24,10 +24,12 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from semantic_checker.parser import validate_scene
+    from semantic_checker.checker import SemanticChecker
+    from semantic_checker.parser import scene_from_dict, validate_scene
     from semantic_checker.rules import CANONICAL_RULES
 else:
-    from .parser import validate_scene
+    from .checker import SemanticChecker
+    from .parser import scene_from_dict, validate_scene
     from .rules import CANONICAL_RULES
 
 CASE_DIR = Path(__file__).resolve().parent / "cases"
@@ -48,6 +50,7 @@ DECISIONS = ("PASS", "REVISE", "STOP")
 RISK_LEVELS = ("low", "medium", "high")
 
 RULE_IDS = tuple(rule_id for rule_id, _, _ in CANONICAL_RULES)
+ATTRIBUTIONS = ("规则缺陷", "标注缺陷", "场景缺陷")
 
 
 def _is_text(value):
@@ -266,9 +269,31 @@ def load_cases(path):
     return cards, errors
 
 
-def coverage_rows(cards):
-    # type: (List[dict]) -> List[dict]
-    """生成 12 条 canonical 规则的覆盖行。"""
+def evaluate_consistency(cards):
+    # type: (List[dict]) -> Dict[str, bool]
+    """逐卡运行完整规则链，比较裁决与人工参考是否一致。"""
+    results = {}  # type: Dict[str, bool]
+    for card in cards:
+        case_id = card.get("case_id", "?")
+        try:
+            payload = {"entities": card["entities"],
+                       "relations": card["relations"],
+                       "plan": card["initial_plan"]}
+            verdict = SemanticChecker().check_plan(scene_from_dict(payload))
+            results[case_id] = (
+                verdict.decision == card["human"]["expected_decision"])
+        except (KeyError, TypeError, ValueError):
+            results[case_id] = False
+    return results
+
+
+def coverage_rows(cards, consistency=None):
+    # type: (List[dict], Optional[Dict[str, bool]]) -> List[dict]
+    """生成 12 条 canonical 规则的覆盖行。
+
+    判定一致数 = 声明覆盖该规则、且该场景裁决与人工参考一致的场景数；
+    它是“声明覆盖 ∩ 整体一致”的联合指标，不是逐规则独立命中证明。
+    """
     rows = []  # type: List[dict]
     for rule_id, rule_name, scope in CANONICAL_RULES:
         covered_by = []
@@ -277,12 +302,17 @@ def coverage_rows(cards):
             rules = human.get("coverage_rules") if isinstance(human, dict) else None
             if isinstance(rules, list) and rule_id in rules:
                 covered_by.append(card.get("case_id", "?"))
+        consistent_count = None  # type: Optional[int]
+        if consistency is not None and scope == "case":
+            consistent_count = len([case_id for case_id in covered_by
+                                    if consistency.get(case_id)])
         rows.append({
             "rule_id": rule_id,
             "rule_name": rule_name,
             "scope": scope,
             "covered_by": covered_by,
             "count": len(covered_by),
+            "consistent_count": consistent_count,
             "status": _rule_status(scope, covered_by),
         })
     return rows
@@ -300,18 +330,22 @@ def write_coverage(cards, out_dir, strict=False):
     """写出 rule_coverage.csv 与 rule_coverage.md，返回两个路径。"""
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
-    rows = coverage_rows(cards)
+    consistency = evaluate_consistency(cards)
+    rows = coverage_rows(cards, consistency)
     case_ids = [card.get("case_id", "?") for card in cards]
+    consistent_total = len([value for value in consistency.values() if value])
 
     csv_path = out_path / "rule_coverage.csv"
     with csv_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["rule_id", "rule_name", "scope",
-                         "covered_by", "count", "status"])
+        writer.writerow(["rule_id", "rule_name", "scope", "covered_by",
+                         "count", "consistent_count", "status"])
         for row in rows:
-            writer.writerow([row["rule_id"], row["rule_name"], row["scope"],
-                             ";".join(row["covered_by"]), row["count"],
-                             row["status"]])
+            writer.writerow([
+                row["rule_id"], row["rule_name"], row["scope"],
+                ";".join(row["covered_by"]), row["count"],
+                "" if row["consistent_count"] is None else row["consistent_count"],
+                row["status"]])
 
     missing = [row for row in rows
                if row["scope"] == "case" and row["status"] == "missing"]
@@ -329,12 +363,29 @@ def write_coverage(cards, out_dir, strict=False):
         "",
         "- 场景卡：{} 张".format(len(cards)),
         "- case 级规则覆盖：{}/{}".format(covered_count, len(case_rules)),
+        "- 判定一致：{}/{} 张卡".format(consistent_total, len(cards)),
         "- 未覆盖规则：{}".format(
             "、".join(row["rule_id"] for row in missing) if missing else "无"),
         "",
-        "## 矩阵",
+        "## 汇总（覆盖数 / 判定一致数）",
         "",
+        "| 规则 | 名称 | 范围 | 覆盖数 | 判定一致数 | 状态 |",
+        "|---|---|---|---|---|---|",
     ]
+    for row in rows:
+        consistent = ("—" if row["consistent_count"] is None
+                      else str(row["consistent_count"]))
+        lines.append("| {} | {} | {} | {} | {} | {} |".format(
+            row["rule_id"], row["rule_name"], row["scope"], row["count"],
+            consistent, row["status"]))
+    lines.extend([
+        "",
+        "> 判定一致数 = 声明覆盖该规则、且该场景裁决与人工参考一致的场景数；",
+        "> 它是“声明覆盖 ∩ 整体一致”的联合指标，不是逐规则独立命中的证明。",
+        "",
+        "## 覆盖矩阵",
+        "",
+    ])
     header = ["规则", "名称", "范围"] + ["C{}".format(index + 1)
                                        for index in range(len(cards))] + ["覆盖数"]
     lines.append("| " + " | ".join(header) + " |")
@@ -368,10 +419,62 @@ def write_coverage(cards, out_dir, strict=False):
         lines.append("- 无。所有 case 级规则均至少被一张场景卡声明覆盖。")
     lines.append("")
     lines.append("> R11 / R12 属过程级规则（重复同类错误、修正次数熔断），"
-                 "由 checker 的序列测试覆盖，不要求单场景卡声明。")
+                 "由 checker 的序列测试覆盖，不要求单场景卡声明，判定一致数列记为 —。")
     md_path = out_path / "rule_coverage.md"
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return csv_path, md_path
+
+
+def check_disagreement_log(path):
+    # type: (object) -> List[str]
+    """核验分歧日志：归因合法、处置非空；未解决项只能是已记录的场景缺陷。"""
+    log_path = Path(path)
+    if not log_path.exists():
+        return ["分歧日志不存在：{}".format(log_path)]
+    problems = []  # type: List[str]
+    with log_path.open(encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    for index, row in enumerate(rows, 1):
+        attribution = (row.get("attribution") or "").strip()
+        action = (row.get("action") or "").strip()
+        status = (row.get("status") or "").strip()
+        if attribution not in ATTRIBUTIONS:
+            problems.append("分歧日志第 {} 行归因类型无效：{}".format(
+                index, attribution or "空"))
+        if not action:
+            problems.append("分歧日志第 {} 行缺少处置动作".format(index))
+        if status != "resolved" and attribution != "场景缺陷":
+            problems.append(
+                "分歧日志第 {} 行（{}）未解决且不是场景缺陷，禁止放行".format(
+                    index, row.get("case_id", "?")))
+    return problems
+
+
+def run_gate(cards, log_path, expected_total=12, min_consistent=11):
+    # type: (List[dict], object, int, int) -> List[str]
+    """阶段一准入门禁：返回全部未通过项，空列表表示通过。
+
+    G2/G7（格式与配对）由 main 中的 validate_cards(strict=True) 前置保证。
+    """
+    problems = []  # type: List[str]
+    if len(cards) != expected_total:
+        problems.append("G1 场景卡数量：期望 {} 张，实际 {} 张".format(
+            expected_total, len(cards)))
+
+    rows = coverage_rows(cards)
+    missing = [row["rule_id"] for row in rows
+               if row["scope"] == "case" and row["status"] == "missing"]
+    if missing:
+        problems.append("G3 规则覆盖缺口：{}".format("、".join(missing)))
+
+    consistency = evaluate_consistency(cards)
+    consistent = len([value for value in consistency.values() if value])
+    if consistent < min_consistent:
+        problems.append("G4 判定一致率：{}/{} 低于门槛 {}".format(
+            consistent, len(cards), min_consistent))
+
+    problems.extend(check_disagreement_log(log_path))
+    return problems
 
 
 def main(argv=None):
@@ -390,9 +493,16 @@ def main(argv=None):
     coverage_parser.add_argument("--cases", default=str(CASE_DIR))
     coverage_parser.add_argument("--out-dir", default="experiments")
 
+    gate_parser = subparsers.add_parser("gate", help="阶段一准入门禁")
+    gate_parser.add_argument("--cases", default=str(CASE_DIR))
+    gate_parser.add_argument("--log", default="experiments/disagreement_log.csv")
+    gate_parser.add_argument("--expected", type=int, default=12)
+    gate_parser.add_argument("--min-consistent", type=int, default=11)
+
     args = parser.parse_args(argv)
     cards, load_errors = load_cases(args.cases)
-    errors = load_errors + validate_cards(cards, strict=getattr(args, "strict", False))
+    strict_mode = True if args.command == "gate" else getattr(args, "strict", False)
+    errors = load_errors + validate_cards(cards, strict=strict_mode)
     if errors:
         print("场景卡校验失败（{} 个问题）：".format(len(errors)))
         for message in errors:
@@ -402,6 +512,20 @@ def main(argv=None):
     if args.command == "validate":
         print("场景卡校验通过：{} 张（strict={}）".format(
             len(cards), getattr(args, "strict", False)))
+        return 0
+
+    if args.command == "gate":
+        problems = run_gate(cards, args.log, args.expected, args.min_consistent)
+        consistency = evaluate_consistency(cards)
+        consistent = len([value for value in consistency.values() if value])
+        print("场景卡 {} 张；判定一致 {}/{}".format(
+            len(cards), consistent, len(cards)))
+        if problems:
+            print("门禁未通过：")
+            for message in problems:
+                print("  - " + message)
+            return 1
+        print("门禁通过：数量、格式与配对、规则覆盖、判定一致率、分歧处置均合规")
         return 0
 
     csv_path, md_path = write_coverage(cards, args.out_dir)

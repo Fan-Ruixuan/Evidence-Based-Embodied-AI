@@ -4,6 +4,7 @@
 运行：
     python -m unittest discover -s src/semantic_checker/tests -t src -v
 """
+import csv
 import json
 import tempfile
 import unittest
@@ -12,8 +13,8 @@ from pathlib import Path
 from semantic_checker.checker import SemanticChecker
 from semantic_checker.parser import scene_from_dict
 from semantic_checker.scene_card import (CASE_DIR, coverage_rows, load_cases,
-                                         validate_card, validate_cards,
-                                         write_coverage)
+                                         run_gate, validate_card,
+                                         validate_cards, write_coverage)
 
 
 def make_card(case_id="s9-a"):
@@ -242,6 +243,63 @@ class TestCardDecisionConsistency(unittest.TestCase):
 
     def test_extended_cards_match_human(self):
         self._assert_consistent("extended_scenes.json")
+
+
+class TestGate(unittest.TestCase):
+    """阶段一准入门禁：正常卡集必须通过，各类缺口必须被拦截。"""
+
+    def setUp(self):
+        self.cards, load_errors = load_cases(CASE_DIR)
+        self.assertEqual(load_errors, [])
+
+    @staticmethod
+    def _write_log(directory, rows):
+        path = Path(directory) / "log.csv"
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(["case_id", "divergence", "attribution",
+                             "action", "status", "reviewer"])
+            for row in rows:
+                writer.writerow(row)
+        return path
+
+    def test_gate_passes_on_real_cards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = self._write_log(tmp, [])
+            self.assertEqual(run_gate(self.cards, log, 12, 11), [])
+
+    def test_gate_fails_on_coverage_gap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = self._write_log(tmp, [])
+            problems = run_gate(self.cards[:1], log, expected_total=1,
+                                min_consistent=1)
+            self.assertTrue(any("G3" in problem for problem in problems))
+
+    def test_gate_fails_below_consistency_threshold(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = self._write_log(tmp, [])
+            problems = run_gate(self.cards, log, 12, 13)
+            self.assertTrue(any("G4" in problem for problem in problems))
+
+    def test_gate_rejects_unresolved_rule_defect(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = self._write_log(tmp, [
+                ["s06-x", "分歧", "规则缺陷", "修复中", "open", "自查"]])
+            problems = run_gate(self.cards, log, 12, 11)
+            self.assertTrue(any("禁止放行" in problem for problem in problems))
+
+    def test_gate_allows_recorded_scene_defect(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = self._write_log(tmp, [
+                ["s12-x", "分歧", "场景缺陷", "保留并标注", "open", "自查"]])
+            self.assertEqual(run_gate(self.cards, log, 12, 11), [])
+
+    def test_gate_rejects_invalid_attribution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = self._write_log(tmp, [
+                ["x", "分歧", "合理解释", "无", "open", "自查"]])
+            problems = run_gate(self.cards, log, 12, 11)
+            self.assertTrue(any("归因类型无效" in problem for problem in problems))
 
 
 if __name__ == "__main__":
