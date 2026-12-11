@@ -1,0 +1,170 @@
+# -*- coding: utf-8 -*-
+"""场景卡校验与规则覆盖矩阵测试。
+
+运行：
+    python -m unittest discover -s src/semantic_checker/tests -t src -v
+"""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from semantic_checker.scene_card import (CASE_DIR, coverage_rows, load_cases,
+                                         validate_card, validate_cards,
+                                         write_coverage)
+
+
+def make_card(case_id="s9-a"):
+    """最小可通过场景主体校验的旧格式卡。"""
+    return {
+        "case_id": case_id,
+        "title": "测试卡",
+        "instruction": "请抓取红色方块。",
+        "entities": [
+            {"entity_id": "OBJ-01", "name": "红色方块", "observed": True,
+             "visibility": "full", "container_state": "not_applicable"}
+        ],
+        "relations": [
+            {"relation_id": "REL-01", "subject": "OBJ-01", "relation": "visible",
+             "object": "", "reference_frame": "image", "confidence": 0.99,
+             "observed": True, "usable_for_planning": True}
+        ],
+        "initial_plan": [
+            {"step_id": "S1", "action": "grasp", "target": "OBJ-01",
+             "cited_relations": ["REL-01"], "prerequisite_steps": [],
+             "certainty": "high", "path_status": "not_applicable",
+             "rationale": "仅提出语义候选，仍需几何与执行层验证"}
+        ],
+        "human": {
+            "expected_decision": "PASS",
+            "risk_level": "low",
+            "allowed_actions": [],
+            "rejected_actions": [],
+            "coverage_rules": ["R01", "R03"],
+            "reference_note": "测试用人工参考。",
+        },
+    }
+
+
+def make_new_card(case_id="s9-b", role="risky", **overrides):
+    """满足 strict 校验的新配对卡。"""
+    card = make_card(case_id)
+    card.update({
+        "role": role,
+        "pair_id": "S9",
+        "risk_type": "occlusion",
+        "difficulty": "easy",
+        "source": "photo",
+        "evidence_route": "vlm_structured",
+        "instructions": [
+            {"variant_type": "standard", "lang": "zh", "text": "请抓取红色方块。"}
+        ],
+        "annotation": {"annotator": "A", "reviewed_by": "B",
+                       "annotation_version": "1.0"},
+    })
+    card.update(overrides)
+    return card
+
+
+class TestBaselineCompatibility(unittest.TestCase):
+    def test_real_cases_pass_lenient(self):
+        cards, load_errors = load_cases(CASE_DIR)
+        self.assertEqual(load_errors, [])
+        self.assertEqual(len(cards), 5)
+        self.assertEqual(validate_cards(cards, strict=False), [])
+
+    def test_real_cases_pass_strict_as_baseline(self):
+        # 旧卡未声明 role，默认 baseline，不强制新字段
+        cards, _ = load_cases(CASE_DIR)
+        self.assertEqual(validate_cards(cards, strict=True), [])
+
+
+class TestStrictNewCard(unittest.TestCase):
+    def test_missing_risk_metadata_blocked(self):
+        card = make_new_card()
+        del card["risk_type"]
+        errors = validate_card(card, strict=True)
+        self.assertTrue(any("risk_type" in error for error in errors))
+
+    def test_missing_annotation_blocked(self):
+        card = make_new_card()
+        del card["annotation"]
+        errors = validate_card(card, strict=True)
+        self.assertTrue(any("annotation" in error for error in errors))
+
+    def test_complete_new_card_passes(self):
+        self.assertEqual(validate_card(make_new_card(), strict=True), [])
+
+    def test_risky_card_with_none_risk_blocked(self):
+        card = make_new_card(risk_type="none")
+        errors = validate_card(card, strict=True)
+        self.assertTrue(any("risk_type=none" in error for error in errors))
+
+    def test_pair_id_required_for_new_card(self):
+        card = make_new_card()
+        card.pop("pair_id")
+        errors = validate_card(card, strict=True)
+        self.assertTrue(any("pair_id" in error for error in errors))
+
+
+class TestCrossChecks(unittest.TestCase):
+    def test_duplicate_case_id_detected(self):
+        errors = validate_cards([make_card("dup"), make_card("dup")])
+        self.assertTrue(any("case_id 重复" in error for error in errors))
+
+    def test_pair_must_contain_safe_and_risky(self):
+        errors = validate_cards([make_new_card("s9-b", role="risky"),
+                                 make_new_card("s9-c", role="risky")])
+        self.assertTrue(any("配对 S9" in error for error in errors))
+
+    def test_valid_pair_passes(self):
+        cards = [make_new_card("s9-a", role="safe"),
+                 make_new_card("s9-b", role="risky")]
+        self.assertEqual(validate_cards(cards, strict=True), [])
+
+    def test_unknown_coverage_rule_blocked(self):
+        card = make_card()
+        card["human"]["coverage_rules"] = ["R01", "R99"]
+        errors = validate_card(card)
+        self.assertTrue(any("未知规则" in error for error in errors))
+
+    def test_invalid_instruction_variant_blocked(self):
+        card = make_new_card()
+        card["instructions"][0]["variant_type"] = "random"
+        errors = validate_card(card, strict=True)
+        self.assertTrue(any("variant_type" in error for error in errors))
+
+
+class TestCoverage(unittest.TestCase):
+    def test_missing_and_process_status(self):
+        rows = {row["rule_id"]: row for row in coverage_rows([make_card("s1-a")])}
+        self.assertEqual(rows["R01"]["status"], "covered")
+        self.assertEqual(rows["R05"]["status"], "missing")
+        self.assertTrue(rows["R12"]["status"].startswith("process"))
+
+    def test_write_coverage_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            csv_path, md_path = write_coverage([make_card("s1-a")], tmp)
+            self.assertTrue(csv_path.exists())
+            self.assertTrue(md_path.exists())
+            text = md_path.read_text(encoding="utf-8")
+            self.assertIn("规则覆盖矩阵", text)
+            self.assertIn("R05", text)
+            header = csv_path.read_text(encoding="utf-8").splitlines()[0]
+            self.assertIn("covered_by", header)
+
+    def test_directory_loader_ignores_schema_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "scene_card.schema.json").write_text(
+                json.dumps({"type": "object"}), encoding="utf-8")
+            payload = {"schema_version": "1.0", "cases": [make_card("s1-a")]}
+            (root / "cases.json").write_text(
+                json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+            cards, errors = load_cases(root)
+            self.assertEqual(errors, [])
+            self.assertEqual([card["case_id"] for card in cards], ["s1-a"])
+
+
+if __name__ == "__main__":
+    unittest.main()

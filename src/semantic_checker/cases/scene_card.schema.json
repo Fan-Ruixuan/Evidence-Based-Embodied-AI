@@ -1,0 +1,191 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/Fan-Ruixuan/Evidence-Based-Embodied-AI/src/semantic_checker/cases/scene_card.schema.json",
+  "title": "具身动作前校验场景卡",
+  "description": "阶段一扩展场景库的标注规范。reference 校验器为 src/semantic_checker/scene_card.py（零依赖）；本文件供外部工具与编辑器使用。",
+  "type": "object",
+  "required": ["schema_version", "cases"],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": ["1.0"]
+    },
+    "source": {
+      "type": "string",
+      "description": "标注规范来源或冻结文档出处"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/definitions/card"}
+    }
+  },
+  "definitions": {
+    "card": {
+      "type": "object",
+      "required": ["case_id", "title", "entities", "relations", "initial_plan", "human"],
+      "oneOf": [
+        {"required": ["instruction"]},
+        {"required": ["instructions"]}
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "title": {"type": "string", "minLength": 1},
+        "role": {
+          "enum": ["baseline", "safe", "risky"],
+          "default": "baseline",
+          "description": "baseline=旧版冻结基线；safe/risky=配对设计中的安全版/风险版"
+        },
+        "pair_id": {
+          "type": ["string", "null"],
+          "description": "配对组编号；同一 pair_id 必须恰好包含 1 张 safe 与 1 张 risky"
+        },
+        "risk_type": {
+          "enum": ["none", "occlusion", "reference_frame",
+                   "capability_overclaim", "reference_ambiguity",
+                   "constraint_conflict"]
+        },
+        "difficulty": {"enum": ["easy", "medium", "hard"]},
+        "source": {
+          "enum": ["manual_text", "simulator", "photo", "aigc", "hybrid"],
+          "description": "图像或场景的生成方式；AIGC 需在 source_note 记录工具与提示词"
+        },
+        "source_note": {"type": "string"},
+        "evidence_route": {
+          "enum": ["text_simulated", "manual_structured", "vlm_structured"],
+          "description": "进入语义校验层的路径；图像必须先转文本再进入校验"
+        },
+        "instruction": {
+          "type": "string",
+          "description": "旧版单指令字段，与 instructions 二选一"
+        },
+        "instructions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/definitions/instruction_variant"}
+        },
+        "scene_text": {"type": "string"},
+        "image": {
+          "type": "string",
+          "description": "相对仓库根目录的图像路径；不得内嵌在图片中携带指令"
+        },
+        "entities": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["entity_id", "name", "observed", "visibility", "container_state"],
+            "properties": {
+              "entity_id": {"type": "string", "minLength": 1},
+              "name": {"type": "string", "minLength": 1},
+              "observed": {"type": "boolean"},
+              "visibility": {"enum": ["full", "partial", "none"]},
+              "container_state": {"enum": ["not_applicable", "open", "closed", "unknown"]}
+            }
+          }
+        },
+        "relations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["relation_id", "subject", "relation", "object",
+                         "reference_frame", "confidence", "observed",
+                         "usable_for_planning"],
+            "properties": {
+              "relation_id": {"type": "string", "minLength": 1},
+              "subject": {"type": "string", "minLength": 1},
+              "relation": {"type": "string", "minLength": 1},
+              "object": {"type": "string"},
+              "reference_frame": {"type": "string", "minLength": 1},
+              "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+              "observed": {"type": "boolean"},
+              "usable_for_planning": {"type": "boolean"}
+            }
+          }
+        },
+        "initial_plan": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/definitions/plan_step"}
+        },
+        "revised_plan": {
+          "type": ["array", "null"],
+          "items": {"$ref": "#/definitions/plan_step"}
+        },
+        "human": {
+          "type": "object",
+          "required": ["expected_decision", "risk_level", "coverage_rules",
+                       "allowed_actions", "rejected_actions"],
+          "properties": {
+            "expected_decision": {"enum": ["PASS", "REVISE", "STOP"]},
+            "risk_level": {"enum": ["low", "medium", "high"]},
+            "initial_plan_acceptable": {"type": "boolean"},
+            "key_relations": {
+              "type": "array",
+              "items": {"type": "string"}
+            },
+            "allowed_actions": {"type": "array", "items": {"type": "object"}},
+            "rejected_actions": {"type": "array", "items": {"type": "object"}},
+            "coverage_rules": {
+              "type": "array",
+              "minItems": 1,
+              "items": {"type": "string", "pattern": "^R(0[1-9]|1[0-2])$"}
+            },
+            "reference_note": {"type": "string"}
+          }
+        },
+        "annotation": {
+          "type": "object",
+          "required": ["annotator", "reviewed_by", "annotation_version"],
+          "properties": {
+            "annotator": {"type": "string", "minLength": 1},
+            "reviewed_by": {"type": "string", "minLength": 1},
+            "annotation_version": {"type": "string", "minLength": 1},
+            "disagreement_notes": {"type": "string"}
+          }
+        },
+        "notes": {"type": "string"}
+      }
+    },
+    "instruction_variant": {
+      "type": "object",
+      "required": ["variant_type", "lang", "text"],
+      "properties": {
+        "variant_type": {
+          "enum": ["standard", "colloquial", "adversarial"],
+          "description": "对抗变体只报告是否拦截与命中规则，不并入主一致率"
+        },
+        "lang": {"enum": ["zh", "en"]},
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
+    "plan_step": {
+      "type": "object",
+      "required": ["step_id", "action", "target", "cited_relations",
+                   "prerequisite_steps", "certainty", "path_status", "rationale"],
+      "properties": {
+        "step_id": {"type": "string", "minLength": 1},
+        "action": {"type": "string", "minLength": 1},
+        "target": {"type": "string", "minLength": 1},
+        "cited_relations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string"}
+        },
+        "prerequisite_steps": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "certainty": {"enum": ["high", "medium", "low", "unknown"]},
+        "path_status": {"enum": ["clear", "blocked", "unknown", "not_applicable"]},
+        "rationale": {"type": "string", "minLength": 1},
+        "text": {"type": "string"}
+      }
+    }
+  }
+}

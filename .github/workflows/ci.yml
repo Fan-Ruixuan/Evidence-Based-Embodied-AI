@@ -25,6 +25,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: 单元测试（零依赖）
         run: python -m unittest discover -s src/semantic_checker/tests -t src -v
+      - name: 场景卡校验
+        run: python src/semantic_checker/scene_card.py validate --strict
       - name: 离线四模式复现
         run: python src/semantic_checker/evaluate.py --output-dir "$RUNNER_TEMP/eval"
       - name: 演示脚本冒烟

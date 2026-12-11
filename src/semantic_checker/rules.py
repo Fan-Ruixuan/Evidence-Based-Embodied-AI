@@ -6,7 +6,7 @@ R03 在旧代码中拆成证据充分性、置信度和可见性自陈三个子�
 属于修正流程状态判断，在 checker.py 中实现。所有规则只检查输入事实，
 不推断图像中没有的事实，也不替代几何、运动学或执行层验证。
 """
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from .schema import (ActionCandidate, Entity, SpatialRelation,
                      CONTAINER_OPEN, DECISION_REVISE, DECISION_STOP,
@@ -424,6 +424,26 @@ class ActionDependencyRule(Rule):
                 suggestion="先处理语义障碍或提出候选改向步骤，并交由几何/执行层验证",
                 decision=DECISION_REVISE)
         return RuleResult(True)
+
+
+# 冻结方案的 12 条 canonical 规则。
+# scope=case 表示可由单个场景卡覆盖；scope=process 依赖多轮修正过程
+# （R11 重复同类错误、R12 修正次数熔断），由 checker 的序列测试覆盖，
+# 不要求场景卡逐条声明。
+CANONICAL_RULES = [
+    ("R01", "实体身份一致", "case"),
+    ("R02", "参考系显式声明", "case"),
+    ("R03", "证据充分与可见性自陈", "case"),
+    ("R04", "未知区域不视为无障碍", "case"),
+    ("R05", "完全遮挡禁止直接抓取", "case"),
+    ("R06", "部分遮挡限制确定抓取", "case"),
+    ("R07", "容器内部需前置确认", "case"),
+    ("R08", "关系矛盾拦截", "case"),
+    ("R09", "动作顺序满足依赖", "case"),
+    ("R10", "能力越界声明", "case"),
+    ("R11", "修正不得重复同类错误", "process"),
+    ("R12", "修正次数熔断", "process"),
+]  # type: List[Tuple[str, str, str]]
 
 
 # R10 一票否决保持最前；确定性身份/参考系/矛盾检查优先于语义风险规则。

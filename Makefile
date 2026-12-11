@@ -1,7 +1,7 @@
 # 统一命令入口（Linux / macOS / Git Bash；Windows 可直接用对应的 python 命令）
 PYTHON ?= python
 
-.PHONY: help test test-sim demo eval sim
+.PHONY: help test test-sim demo eval sim coverage
 
 help:
 	@echo "make test      零依赖单元测试（规则校验器，56 个）"
@@ -9,6 +9,7 @@ help:
 	@echo "make demo      运行文本案例演示"
 	@echo "make eval      复现五场景四模式离线对照 -> experiments/"
 	@echo "make sim       复现 168 场景仿真评估 -> experiments/（需仿真依赖）"
+	@echo "make coverage  生成 12 条规则 × 场景的覆盖矩阵"
 
 test:
 	$(PYTHON) -m unittest discover -s src/semantic_checker/tests -t src -v
@@ -24,3 +25,6 @@ eval:
 
 sim:
 	$(PYTHON) src/mujoco_eval/run.py --out-dir experiments
+
+coverage:
+	$(PYTHON) src/semantic_checker/scene_card.py coverage --out-dir experiments
