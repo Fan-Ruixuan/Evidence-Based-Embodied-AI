@@ -94,7 +94,7 @@ print(verdict.decision, verdict.canonical_rule_id, verdict.reason)
 
 | Capability | Evidence |
 |---|---|
-| 12 canonical rules, 100 unit tests | CI on Python 3.8 / 3.10 / 3.12 |
+| 12 canonical rules, unit-tested | CI on Python 3.8 / 3.10 / 3.12 |
 | 12 scene cards, case-level rule coverage 10/10 | 12/12 agreement with human reference |
 | Four-mode ablation (free-text / structured × with / without checking) | 20 offline records |
 | Real VLM first round (qwen3-vl-plus, 5 scenes) | schema compliance 1/5, agreement 2/5, 3 failure modes attributed |
@@ -103,7 +103,7 @@ print(verdict.decision, verdict.canonical_rule_id, verdict.reason)
 **Quick start**
 
 ```bash
-make test       # 100 unit tests, zero third-party deps
+make test       # unit tests, zero third-party deps
 make gate       # admission gate: cards, coverage, agreement, disagreement log
 make eval       # four-mode offline ablation
 make variants   # instruction perturbation (offline)
@@ -145,7 +145,7 @@ flowchart LR
 
 | 能力 | 状态 | 原始证据 |
 |---|---|---|
-| 规则引擎 | 12 条 canonical 规则，100 测试，CI 通过 | `src/semantic_checker/rules.py`、`tests/` |
+| 规则引擎 | 12 条 canonical 规则，单元测试与 CI 持续回归 | `src/semantic_checker/rules.py`、`tests/` |
 | 场景库 | 12 张卡（5 基线 + 7 扩展，3 组配对 + 1 张 singleton） | `src/semantic_checker/cases/`、`experiments/rule_coverage.md` |
 | 准入门禁 | 数量 / 格式 / 配对 / 覆盖 / 一致率 / 分歧处置全自动断言 | `scene_card.py gate` |
 | 分歧处置 | 一行一条：场景ID / 分歧 / 归因 / 处置 / 状态 / 复核人 | `experiments/disagreement_log.csv` |
@@ -237,6 +237,7 @@ assets/scenes/            # 场景原图
 - [数据侧对照](docs/02-数据侧对照.md) · [校验层消融与仿真报告](docs/03-校验层消融-仿真报告.md)
 - [场景库扩建开发方案](docs/04-场景库扩建-开发方案与执行计划.md)
 - [R10 双语词表与对抗表述定义](docs/05-R10双语词表与对抗表述定义.md)
+- [规则执行轨迹设计与实施边界](docs/06-规则执行轨迹-设计与实施边界.md)
 - [模块 README](src/semantic_checker/README.md) · [实验结果说明](experiments/README.md)
 
 ## Roadmap

@@ -3,6 +3,14 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式，
 版本号遵循语义化版本（SemVer）。当前处于 0.x 阶段：接口可能调整，不做产业级可靠性承诺。
 
+## [Unreleased]
+
+### 新增
+
+- 可选 `RuleTrace` 与 `check_with_trace()` / `check_plan_with_trace()`：记录实际执行的规则、canonical 归属、步骤编号与失败原因；旧 `check()` / `check_plan()` 接口和裁决保持不变
+- `evaluate_all=True` 可补全当前动作的后续规则命中，用于失败归因与顺序遮蔽分析；最终裁决仍由首个失败决定，不调用 `llm_recheck`，不执行失败步骤后的计划步骤
+- 新增 trace 独立设计文档与兼容性测试；不修改既有场景卡、覆盖矩阵和实验产物，不将轨迹命中数解释为有效性指标
+
 ## [v0.6.1] - 2026-12-11
 
 **主题**：文档补丁与元数据单源化。无代码行为变更。

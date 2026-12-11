@@ -111,6 +111,19 @@ print(verdict.canonical_rule_id)  # R05
 # SemanticChecker().check_plan(actions, correction_count=0, correction_history=[])
 ```
 
+### 规则执行轨迹（可选）
+
+```python
+checker = SemanticChecker()
+verdict, traces = checker.check_with_trace(action)
+for trace in traces:
+    print(trace.step_id, trace.canonical_rule_id, trace.passed, trace.decision)
+```
+
+默认轨迹严格遵循 fail-fast，只记录实际执行的规则。`evaluate_all=True` 会补全当前动作的确定性规则结果，用于发现被规则顺序遮蔽的后续命中，但最终裁决仍由首个失败决定；配置 `llm_recheck` 时该模式会直接报错，不会跳过外部复核后给出不同裁决。
+
+多步计划使用 `check_plan_with_trace(actions)`，返回带 `step_id` 的扁平轨迹；步骤之间仍由首个失败停止，全量分析不执行后续步骤。轨迹只用于归因，不改变规则、场景卡、实验指标或门禁口径。完整约束见 [规则执行轨迹设计](../../docs/06-规则执行轨迹-设计与实施边界.md)。
+
 ## 真实 VLM：先草稿确认，再规则校验
 
 `vlm.py` 使用标准库调用 OpenAI 兼容多模态 Chat Completions。适配器只负责生成场景/计划草稿，**不会把模型响应直接送入规则引擎**。
