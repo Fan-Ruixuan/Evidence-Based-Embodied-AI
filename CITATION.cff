@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Evidence-Based-Embodied-AI: A Semantic Pre-Check Layer for VLM-Driven Embodied Agents"
+type: software
+authors:
+  - family-names: Fan
+    given-names: Ruixuan
+repository-code: "https://github.com/Fan-Ruixuan/Evidence-Based-Embodied-AI"
+url: "https://github.com/Fan-Ruixuan/Evidence-Based-Embodied-AI"
+license: MIT
+version: 0.6.0
+date-released: "2026-12-11"
+abstract: >-
+  A deterministic, zero-dependency semantic pre-check layer for VLM-driven
+  embodied agents. It converts free-text plans into a structured evidence
+  contract (entities, spatial relations, reference frame, observed-vs-inferred,
+  confidence) and applies twelve auditable rules before geometric planning,
+  returning PASS / REVISE / STOP with directed revision suggestions and a
+  circuit breaker. The project states its own limit explicitly: it can only
+  block errors that the perception layer actually wrote down. It ships twelve
+  annotated scene cards, a rule coverage matrix, an admission gate, a
+  disagreement log, four-mode ablations, 168 MuJoCo simulation scenes and a
+  first-round real VLM comparison with published failure attribution.
+keywords:
+  - embodied AI
+  - vision-language models
+  - evidence contract
+  - semantic verification
+  - robot safety
+  - hallucination auditing
