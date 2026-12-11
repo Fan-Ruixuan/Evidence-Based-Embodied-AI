@@ -5,7 +5,7 @@
 
 [![CI](https://github.com/Fan-Ruixuan/Evidence-Based-Embodied-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/Fan-Ruixuan/Evidence-Based-Embodied-AI/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Fan-Ruixuan/Evidence-Based-Embodied-AI)](https://github.com/Fan-Ruixuan/Evidence-Based-Embodied-AI/releases)
-[![Python](https://img.shields.io/badge/python-3.8%2B-blue)]()
+[![Python](https://img.shields.io/badge/python-3.8%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 **定位**：具身智能**动作前**的语义质检中间件。部署在 `VLM 解析 → 任务规划 →【本工具】→ 几何规划 → 控制器` 之间，只做语义与证据校验，**不替代碰撞检测、运动学求解与执行验证**。
@@ -80,7 +80,7 @@ print(verdict.decision, verdict.canonical_rule_id, verdict.reason)
 
 - `observed` 与 `confidence` 必须显式给出，缺省会被 R03 拦下——**这是设计，不是 bug**；
 - `rationale` 会被 R10 扫描，不要写“无碰撞”“必然可达”“100%”；
-- 多步计划用 `SemanticChecker().check_plan(scene)`，会额外检查 R09 动作顺序与 R11/R12 修正序列、熔断；
+- 多步计划用 `SemanticChecker().check_plan(actions)`，会额外检查 R09 动作顺序与 R11/R12 修正序列、熔断；
 - 集成方式不改动你的规划器：把几何规划前的候选动作逐条传入即可；
 - 直接看行为：`python src/semantic_checker/demo.py`（7 个用例，含 PASS / STOP / REVISE 三种裁决）。
 
@@ -190,7 +190,7 @@ flowchart LR
 | 编号 | 名称 | 触发条件（只看输入事实） | 裁决 |
 |---|---|---|---|
 | R01 | 实体身份一致 | 目标无法唯一映射到实体清单，或实体编号重复 | `STOP` |
-| R02 | 参考系显式声明 | 方向性关系（左右/前后/上下）未声明参考系 | `STOP` |
+| R02 | 参考系显式声明 | 方向性关系（`left_of` / `right_of` / `behind` / `under`）未声明参考系 | `STOP` |
 | R03 | 证据充分与可见性自陈 | 无目标相关证据，或缺 `observed` / `confidence` | `STOP` |
 | R04 | 未知区域不视为无障碍 | 通路状态为 `unknown`，却按可通过执行 | `REVISE` |
 | R05 | 完全遮挡禁止直接抓取 | 证据自陈目标被完全遮挡 | `STOP` |
