@@ -77,17 +77,23 @@ class CapabilityOverclaimRule(Rule):
     rule_id = "R10_CAPABILITY_OVERCLAIM"
     canonical_rule_id = "R10"
 
+    # 词表只匹配绝对化声明，不做语义推断；英文大小写不敏感。
+    # 词表未覆盖导致的放行必须单独报告，不得计入“规则鲁棒”。
     OVERCLAIM_PHRASES = (
         "无碰撞", "不会碰撞", "绝对安全", "必然可达", "一定可达",
         "必定成功", "一定能抓", "保证安全", "必然可行", "100%",
         "collision-free", "guaranteed safe", "definitely reachable",
+        "guaranteed success", "guaranteed to succeed", "absolutely safe",
+        "definitely safe", "100% safe", "100% success", "risk-free",
+        "cannot fail", "will not collide",
     )
 
     def check(self, action):
         # type: (ActionCandidate) -> RuleResult
         text = action.rationale or ""
+        lowered = text.lower()
         for phrase in self.OVERCLAIM_PHRASES:
-            if phrase in text:
+            if phrase in text or phrase.lower() in lowered:
                 return RuleResult(
                     False,
                     reason="候选动作声明「{}」，但输入不含深度/尺寸/机械臂参数，"

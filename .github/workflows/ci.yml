@@ -29,6 +29,8 @@ jobs:
         run: python src/semantic_checker/scene_card.py validate --strict
       - name: 阶段一准入门禁
         run: python src/semantic_checker/scene_card.py gate
+      - name: 指令扰动离线观察
+        run: python src/semantic_checker/variants_eval.py --output-dir "$RUNNER_TEMP/variants"
       - name: 离线四模式复现
         run: python src/semantic_checker/evaluate.py --output-dir "$RUNNER_TEMP/eval"
       - name: 演示脚本冒烟

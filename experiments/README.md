@@ -13,6 +13,7 @@
 | `vlm_comparison.csv` / `.json` | 5 个冻结案例的真实 VLM 对照 | `python src/semantic_checker/vlm.py compare --reviews experiments/vlm_runs/*-review.json --output-dir experiments` | qwen3-vl-plus 原始响应 + 人工确认草稿 | 否（需 API Key 与人工确认） |
 | `vlm_runs/*.json` | 每案例的原始响应、解析草稿、结构校验与人工确认标记 | `python src/semantic_checker/vlm.py parse ...`（见模块说明） | 真实模型输出 | 部分（随模型版本变化） |
 | `rule_coverage.csv` / `.md` | 12 条规则 × 场景的覆盖矩阵与未覆盖清单 | `python src/semantic_checker/scene_card.py coverage --out-dir experiments` | 场景卡 `human.coverage_rules` 声明 | 是（确定性） |
+| `instruction_variants.csv` / `.json` | 18 组指令变体的扰动观察记录与汇总 | `python src/semantic_checker/variants_eval.py --output-dir experiments` | 场景卡 + 变体集，证据固定 | 中文 12 组可复现；英文 6 组为 pending_vlm |
 
 ## 阅读这些数字时的注意事项
 
