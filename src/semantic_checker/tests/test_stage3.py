@@ -76,12 +76,14 @@ class TestFrozenRules(unittest.TestCase):
         candidate = action("move_to", path_status=PATH_UNKNOWN, certainty="low")
         self.assertTrue(SemanticChecker().check(candidate).passed)
 
-    def test_r05_reliable_full_occlusion_is_revisable(self):
+    def test_r05_reliable_full_occlusion_stops(self):
+        # 口径：目标不可确认一律 STOP，与 R07 容器内部一致；
+        # REVISE 只保留给目标仍可确认、可降级执行的情形。
         evidence = [relation(rel=RELATION_OCCLUDED, obj="OBJ-02")]
         entities = [entity(), entity("OBJ-02", "书本")]
         verdict = SemanticChecker().check(action(evidence=evidence, entities=entities))
         self.assertEqual(verdict.canonical_rule_id, "R05")
-        self.assertEqual(verdict.decision, "REVISE")
+        self.assertEqual(verdict.decision, "STOP")
         self.assertEqual(verdict.rule_id, "R1_VISIBILITY")  # 旧接口保持不变
 
     def test_r05_unreliable_occlusion_stops_for_observation(self):

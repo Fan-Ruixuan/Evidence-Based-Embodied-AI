@@ -213,9 +213,9 @@ class VisibilityRule(Rule):
                         reason="目标「{}」被完全遮挡或无法由当前图像确认，禁止直接抓取".format(
                             action.target),
                         suggestion=suggestion,
-                        decision=(DECISION_REVISE
-                                  if reliable and e.relation == RELATION_OCCLUDED
-                                  else DECISION_STOP))
+                        # 目标不可确认一律停止，与 R07 容器内部口径一致；
+                        # REVISE 只保留给目标仍可确认、可降级执行的情形。
+                        decision=DECISION_STOP)
             if entity is not None and entity.visibility == VISIBILITY_NONE:
                 return RuleResult(
                     False,

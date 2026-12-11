@@ -1,0 +1,3 @@
+case_id,divergence,attribution,action,status,reviewer
+s06-full-occlusion-risky,规则对完全遮挡给出REVISE而分类学要求STOP,规则缺陷,R05完全遮挡分支决策改为STOP并重跑卡片一致性测试,resolved,自查
+s08-reference-frame-risky,起草时人工参考标为REVISE但参考系缺失属语义不可确认,标注缺陷,人工参考改为STOP并在reference_note说明停止源于证据不可用,resolved,自查

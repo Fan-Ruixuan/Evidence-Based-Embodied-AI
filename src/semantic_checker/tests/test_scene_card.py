@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from semantic_checker.checker import SemanticChecker
+from semantic_checker.parser import scene_from_dict
 from semantic_checker.scene_card import (CASE_DIR, coverage_rows, load_cases,
                                          validate_card, validate_cards,
                                          write_coverage)
@@ -69,15 +71,28 @@ def make_new_card(case_id="s9-b", role="risky", **overrides):
 
 class TestBaselineCompatibility(unittest.TestCase):
     def test_real_cases_pass_lenient(self):
-        cards, load_errors = load_cases(CASE_DIR)
+        cards, load_errors = load_cases(CASE_DIR / "five_scenes.json")
         self.assertEqual(load_errors, [])
         self.assertEqual(len(cards), 5)
         self.assertEqual(validate_cards(cards, strict=False), [])
 
     def test_real_cases_pass_strict_as_baseline(self):
         # 旧卡未声明 role，默认 baseline，不强制新字段
-        cards, _ = load_cases(CASE_DIR)
+        cards, _ = load_cases(CASE_DIR / "five_scenes.json")
         self.assertEqual(validate_cards(cards, strict=True), [])
+
+    def test_extended_cards_pass_strict(self):
+        cards, load_errors = load_cases(CASE_DIR / "extended_scenes.json")
+        self.assertEqual(load_errors, [])
+        self.assertEqual(len(cards), 7)
+        self.assertEqual(validate_cards(cards, strict=True), [])
+
+    def test_full_directory_passes_strict(self):
+        cards, load_errors = load_cases(CASE_DIR)
+        self.assertEqual(load_errors, [])
+        self.assertEqual(validate_cards(cards, strict=True), [])
+        case_ids = {card["case_id"] for card in cards}
+        self.assertIn("s12-relation-contradiction-risky", case_ids)
 
 
 class TestStrictNewCard(unittest.TestCase):
@@ -199,6 +214,34 @@ class TestCoverage(unittest.TestCase):
             cards, errors = load_cases(root)
             self.assertEqual(errors, [])
             self.assertEqual([card["case_id"] for card in cards], ["s1-a"])
+
+
+class TestCardDecisionConsistency(unittest.TestCase):
+    """场景卡 initial_plan 的规则裁决必须与人工参考一致。
+
+    这是阶段一准入门禁的回归基础：任何规则改动导致卡片口径漂移都会在此暴露。
+    """
+
+    def _assert_consistent(self, filename):
+        cards, load_errors = load_cases(CASE_DIR / filename)
+        self.assertEqual(load_errors, [])
+        mismatches = []
+        for card in cards:
+            payload = {"entities": card["entities"],
+                       "relations": card["relations"],
+                       "plan": card["initial_plan"]}
+            verdict = SemanticChecker().check_plan(scene_from_dict(payload))
+            expected = card["human"]["expected_decision"]
+            if verdict.decision != expected:
+                mismatches.append("{}: expected={} actual={}".format(
+                    card["case_id"], expected, verdict.decision))
+        self.assertEqual(mismatches, [])
+
+    def test_baseline_cards_match_human(self):
+        self._assert_consistent("five_scenes.json")
+
+    def test_extended_cards_match_human(self):
+        self._assert_consistent("extended_scenes.json")
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@
 | R02 | 左右、前后等方向关系必须声明参考系 | STOP | 保留 `R2_REFERENCE_FRAME` |
 | R03 | 关键步骤至少引用一条直接观测、可信且可用于规划的关系 | STOP | 旧 `R3_EVIDENCE_SUFFICIENCY`、`R4_CONFIDENCE` 及可见性字段检查 |
 | R04 | 未观测区域不得作为确定性无障碍通路 | REVISE | 新增 |
-| R05 | 完全遮挡或当前不可确认的目标禁止直接抓取 | REVISE / STOP | 旧 `R1_VISIBILITY` 的完全遮挡分支 |
+| R05 | 完全遮挡或当前不可确认的目标禁止直接抓取 | STOP | 旧 `R1_VISIBILITY` 的完全遮挡分支 |
 | R06 | 部分遮挡禁止高确定性直接抓取；允许降确定性或先观察 | REVISE | 新增，不再把部分遮挡一律视为完全遮挡 |
 | R07 | 封闭/疑似封闭容器内目标需要状态确认和前置步骤；不可见目标停止 | REVISE / STOP | 新增 |
 | R08 | 同一参考系下关键关系互相矛盾时停止重新解析 | STOP | 新增 |
@@ -24,7 +24,7 @@
 | R11 | 修正后重复相同实体、动作和冲突关系组合 | STOP | `checker` 比较 `failure_signature` |
 | R12 | 最多两次定向修正 | STOP | 任务级修正状态，与旧连续失败熔断器分开 |
 
-R05 只有在遮挡关系本身可靠时才建议处理遮挡物；否则停止并请求新视角。`REVISE` 只是可进入定向修正，不代表物理动作安全。
+R05 的遮挡关系是否可靠只影响修正建议的内容，决策一律为 STOP：目标不可确认即停止，与 R07 容器内部口径一致。`REVISE` 只保留给目标仍可确认、可降级执行的情形（如 R06 部分遮挡、R10 措辞修正），不代表物理动作安全。
 
 ## 运行与测试
 
@@ -81,7 +81,7 @@ python src/semantic_checker/scene_card.py validate --strict       # 校验
 python src/semantic_checker/scene_card.py coverage --out-dir experiments  # 覆盖矩阵
 ```
 
-当前矩阵见 [experiments/rule_coverage.md](../../experiments/rule_coverage.md)：case 级规则覆盖 8/10，**R05（完全遮挡禁止直接抓取）与 R08（关系矛盾拦截）尚无场景卡声明覆盖**，这是新增场景的第一优先级依据。R11 / R12 属过程级规则，由 checker 的序列测试覆盖。
+当前矩阵见 [experiments/rule_coverage.md](../../experiments/rule_coverage.md)：12 张场景卡（5 张基线 + 7 张扩展），case 级规则覆盖 **10/10**。R11 / R12 属过程级规则，由 checker 的序列测试覆盖。卡片裁决与人工参考的一致性由 `TestCardDecisionConsistency` 回归测试保证。
 
 标注要求：每张卡只引入一个主要风险变量；图像先转文本再进入语义校验；AIGC 图像在 `source_note` 记录工具与提示词；指令与图像分离存放，不内嵌在图片中。
 
