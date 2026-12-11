@@ -5,6 +5,8 @@ type: software
 authors:
   - family-names: Fan
     given-names: Ruixuan
+    alias: Fan-Ruixuan
+    email: 2260174294@qq.com
 repository-code: "https://github.com/Fan-Ruixuan/Evidence-Based-Embodied-AI"
 url: "https://github.com/Fan-Ruixuan/Evidence-Based-Embodied-AI"
 license: MIT
