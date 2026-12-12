@@ -10,7 +10,8 @@ authors:
 repository-code: "https://github.com/Fan-Ruixuan/Evidence-Based-Embodied-AI"
 url: "https://github.com/Fan-Ruixuan/Evidence-Based-Embodied-AI"
 license: MIT
-version: 0.6.0
+license-url: "https://opensource.org/licenses/MIT"
+version: 0.6.1
 date-released: "2026-12-11"
 abstract: >-
   A deterministic, zero-dependency semantic pre-check layer for VLM-driven
